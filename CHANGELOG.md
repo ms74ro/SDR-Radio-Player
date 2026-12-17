@@ -3,6 +3,9 @@
 All notable changes to SDR Radio Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-radio-player/player.js` and in `sdr-radio-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.8.1
+- The player shows which antenna suits the selected mode (FM, LW, MW, SW, DAB+); the READMEs have an antenna table.
+
 ## 0.8.0
 - **Long, medium and short wave (AM)**: new LW, MW and SW buttons next to FM and DAB+, AM demodulator with selectable filter width (4–12 kHz), tuning steps of 1/5/9/10 kHz, narrow 256–375 kHz spectrum in these bands, station search, saved stations per band.
 - RTL-SDR Blog V4 receives HF through its built-in upconverter; other sticks use direct sampling on the Q branch below 24 MHz (works on the RTL-SDR Blog V3; in that mode there is no tuner gain, only the digital AGC).

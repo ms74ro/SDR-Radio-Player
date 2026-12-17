@@ -84,6 +84,16 @@ const EN = {
   'Arată benzile LW, MW și SW. În aceste benzi playerul pornește alimentarea (bias-tee) pe conectorul de antenă.':
     'Shows the LW, MW and SW bands. In these bands the player turns on power (bias tee) on the antenna connector.',
   'fix': 'fixed',
+  'Antenă: telescopică de circa 75 cm sau dipol cu brațe de 75 cm.':
+    'Antenna: a telescopic whip of about 75 cm, or a dipole with 75 cm arms.',
+  'Antenă: buclă magnetică activă (cu alimentare proprie) sau fir de peste 20 m, afară.':
+    'Antenna: an active magnetic loop (with its own power supply) or a wire over 20 m long, outdoors.',
+  'Antenă: buclă magnetică activă (cu alimentare proprie) sau fir de 10–20 m, afară ori la geam.':
+    'Antenna: an active magnetic loop (with its own power supply) or a 10–20 m wire, outdoors or at a window.',
+  'Antenă: fir de 5–15 m (ideal cu adaptor 9:1) sau buclă magnetică activă.':
+    'Antenna: a 5–15 m wire (ideally with a 9:1 unun) or an active magnetic loop.',
+  'Antenă: verticală de circa 35–40 cm (antena de FM strânsă la jumătate).':
+    'Antenna: a vertical whip of about 35–40 cm (the FM whip at half length).',
   'acord: eșantionare directă': 'tuning: direct sampling',
   'Căutare oprită.': 'Search stopped.',
   'Niciun post găsit.': 'No station found.',

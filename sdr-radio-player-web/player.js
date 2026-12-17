@@ -4,7 +4,7 @@ import { Airspy } from './airspy.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.8.0';
+export const APP_VERSION = '0.8.1';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -26,6 +26,14 @@ const AM_BANDS = {
   sw: { range: [1.7e6, 28.8e6], def: 6070e3 },
 };
 const SPYVERTER_LO = 120e6;
+// ce antenă se potrivește fiecărui mod (afișată sub comenzi)
+const ANTENNA = {
+  fm: 'Antenă: telescopică de circa 75 cm sau dipol cu brațe de 75 cm.',
+  lw: 'Antenă: buclă magnetică activă (cu alimentare proprie) sau fir de peste 20 m, afară.',
+  mw: 'Antenă: buclă magnetică activă (cu alimentare proprie) sau fir de 10–20 m, afară ori la geam.',
+  sw: 'Antenă: fir de 5–15 m (ideal cu adaptor 9:1) sau buclă magnetică activă.',
+  dab: 'Antenă: verticală de circa 35–40 cm (antena de FM strânsă la jumătate).',
+};
 const inAmRange = (f) => f >= AM_BANDS.lw.range[0] && f <= AM_BANDS.sw.range[1];
 const amBandOf = (f) => Object.keys(AM_BANDS).find((k) => f >= AM_BANDS[k].range[0] && f <= AM_BANDS[k].range[1]);
 const SEEK_SNR = 12; // dB
@@ -773,6 +781,7 @@ function applyMode() {
   document.body.classList.toggle('mode-fm', !isDab() && !isAm());
   document.body.classList.toggle('mode-am', isAm());
   for (const b of document.querySelectorAll('.mode-btn')) b.classList.toggle('active', b.dataset.mode === cfg.mode);
+  $('antHint').textContent = T(ANTENNA[cfg.mode]);
   $('presetsTitle').textContent = T(isDab() ? 'Posturi DAB+' : 'Posturi salvate');
   $('rdsBadge').textContent = isDab() ? 'DAB+' : 'RDS';
   $('stereoBadge').classList.remove('on');

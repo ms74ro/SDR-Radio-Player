@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Versiunea curentă: **0.8.0** – vezi [CHANGELOG.md](CHANGELOG.md).
+Versiunea curentă: **0.8.1** – vezi [CHANGELOG.md](CHANGELOG.md).
 
 Radio FM stereo cu RDS, radio digital **DAB+** și **LW / MW / SW** (AM), direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
 prin WebUSB. Toată procesarea (demodulare FM, decodare stereo și RDS, spectru) rulează local, în browser – nu trebuie
@@ -47,6 +47,19 @@ Interfața este disponibilă în română și engleză (automat după limba brow
   SpyVerter-ul prin conectorul de antenă (bias-tee, 4,5 V), deci bifează doar când SpyVerter-ul e conectat. FM și DAB+
   se recepționează fără SpyVerter pe traseu.
 - În eșantionare directă (V3) tunerul e ocolit: sliderul de câștig e inactiv, contează doar *AGC automat* (digital).
+
+## Antene
+
+| Mod | Antenă | Observații |
+|---|---|---|
+| FM (87,5–108 MHz) | telescopică de circa 75 cm sau dipol cu brațe de 75 cm | antena din kitul RTL-SDR ajunge pentru posturile puternice |
+| DAB+ (174–240 MHz) | verticală de circa 35–40 cm | DAB are polarizare verticală: ține-o în picioare |
+| SW (1,7–28,8 MHz) | fir de 5–15 m, ideal cu adaptor 9:1, sau buclă magnetică activă | |
+| MW (526,5–1606,5 kHz) | buclă magnetică activă sau fir de 10–20 m | |
+| LW (148,5–283,5 kHz) | buclă magnetică activă sau fir de peste 20 m | |
+
+O buclă activă are nevoie de propriul injector de alimentare: playerul nu pornește bias-tee-ul de pe RTL-SDR. Ține
+firele din exterior departe de liniile electrice și deconectează-le pe furtună.
 
 ## Structură
 

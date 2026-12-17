@@ -192,6 +192,7 @@ body.no-hf .mode-btn.hf { display: none !important; }
 body.mode-dab #taBadge, body.mode-dab #tpBadge, body.mode-am #taBadge, body.mode-am #tpBadge,
 body.mode-am #rdsBadge, body.mode-am #stereoBadge { display: none; }
 .controls .spy-row { grid-column: 1 / -1; }
+.ant-hint { margin: 0; color: var(--muted); font-size: 12px; }
 
 body:not(.kind-rtl) .rtl-only, body:not(.kind-airspy) .airspy-only, body:not(.is-ext) .ext-only { display: none; }
 
