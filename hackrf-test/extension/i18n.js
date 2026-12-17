@@ -74,7 +74,27 @@ const EN = {
     'Warning: the tuner PLL did not lock at {0} MHz — the tuner is not tuned correctly.',
   'Eroare la acord: {0}': 'Tuning error: {0}',
   'Caut posturi…': 'Searching for stations…',
-  'Post găsit: {0} MHz': 'Station found: {0} MHz',
+  'Post găsit: {0}': 'Station found: {0}',
+  '{0} · {1} MS/s · AM · audio {2} Hz': '{0} · {1} MS/s · AM · audio {2} Hz',
+  'Unde lungi (AM)': 'Long wave (AM)',
+  'Unde medii (AM)': 'Medium wave (AM)',
+  'Unde scurte (AM)': 'Short wave (AM)',
+  'Lățime filtru': 'Filter width',
+  'SpyVerter instalat': 'SpyVerter installed',
+  'Arată benzile LW, MW și SW. În aceste benzi playerul pornește alimentarea (bias-tee) pe conectorul de antenă.':
+    'Shows the LW, MW and SW bands. In these bands the player turns on power (bias tee) on the antenna connector.',
+  'fix': 'fixed',
+  'Antenă: telescopică de circa 75 cm sau dipol cu brațe de 75 cm.':
+    'Antenna: a telescopic whip of about 75 cm, or a dipole with 75 cm arms.',
+  'Antenă: buclă magnetică activă (cu alimentare proprie) sau fir de peste 20 m, afară.':
+    'Antenna: an active magnetic loop (with its own power supply) or a wire over 20 m long, outdoors.',
+  'Antenă: buclă magnetică activă (cu alimentare proprie) sau fir de 10–20 m, afară ori la geam.':
+    'Antenna: an active magnetic loop (with its own power supply) or a 10–20 m wire, outdoors or at a window.',
+  'Antenă: fir de 5–15 m (ideal cu adaptor 9:1) sau buclă magnetică activă.':
+    'Antenna: a 5–15 m wire (ideally with a 9:1 unun) or an active magnetic loop.',
+  'Antenă: verticală de circa 35–40 cm (antena de FM strânsă la jumătate).':
+    'Antenna: a vertical whip of about 35–40 cm (the FM whip at half length).',
+  'acord: eșantionare directă': 'tuning: direct sampling',
   'Căutare oprită.': 'Search stopped.',
   'Niciun post găsit.': 'No station found.',
   '{0} · {1} MS/s · demodulare la {2} kHz · audio {3} Hz': '{0} · {1} MS/s · demodulation at {2} kHz · audio {3} Hz',
@@ -87,7 +107,7 @@ const EN = {
   'Eroare [pas: {0}; dispozitiv: {1}]: {2}': 'Error [step: {0}; device: {1}]: {2}',
   'Eroare: {0}': 'Error: {0}',
   'Oprit.': 'Stopped.',
-  'Nume pentru {0} MHz (opțional):': 'Name for {0} MHz (optional):',
+  'Nume pentru {0} (opțional):': 'Name for {0} (optional):',
   'Dispozitivul a fost deconectat.': 'The device was disconnected.',
   'Este disponibilă o versiune nouă a aplicației — oprește și reîncarcă pagina (F5).':
     'A new version of the app is available — stop and reload the page (F5).',
