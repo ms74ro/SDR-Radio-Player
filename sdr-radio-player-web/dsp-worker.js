@@ -1,6 +1,7 @@
 // SDR Radio Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
 // Lanțul DSP: IQ -> decimare -> demodulare FM -> decodare stereo (PLL 19 kHz)
 // -> deemfază -> reeșantionare la rata plăcii audio. Plus spectrul (FFT 2048).
+// Pentru AM (LW/MW/SW): IQ -> decimare -> filtru de canal -> detector de anvelopă -> AGC pe purtătoare.
 'use strict';
 
 const host = typeof __DSP_TEST_HOST__ !== 'undefined' ? __DSP_TEST_HOST__ : self; // eslint-disable-line no-undef
@@ -342,7 +343,7 @@ class Rds {
 const U8LUT = new Float32Array(256);
 for (let i = 0; i < 256; i++) U8LUT[i] = (i - 127.5) / 128;
 
-const settings = { stereo: true, deemph: 50, invert: false };
+const settings = { stereo: true, deemph: 50, invert: false, amBw: 9000 };
 let P = null;
 let seq = 0;
 let skipBlocks = 0;
@@ -377,11 +378,12 @@ host.onmessage = (e) => {
     case 'settings':
       Object.assign(settings, m.settings);
       updateDeemph();
+      updateAmFilter();
       break;
     case 'tune':
       seq = m.seq;
       skipBlocks = 4;
-      if (P) { P.spec.acc.fill(0); P.spec.count = 0; P.rds.reset(); }
+      if (P) { P.spec.acc.fill(0); P.spec.count = 0; P.rds.reset(); P.carrier = 0; }
       break;
     case 'data':
       if (P) processBlock(m.buf);
@@ -393,6 +395,13 @@ function updateDeemph() {
   if (!P) return;
   const tau = settings.deemph * 1e-6;
   P.alpha = tau > 0 ? 1 - Math.exp(-1 / (P.Fa * tau)) : 1;
+}
+
+function updateAmFilter() {
+  if (!P || !P.am || P.amBw === settings.amBw) return;
+  P.amBw = settings.amBw;
+  const h = lowpass(129, P.amBw / 2 / P.Fa);
+  P.chI = new Decim(h, 1); P.chQ = new Decim(h, 1);
 }
 
 function build(m) {
@@ -447,9 +456,21 @@ function build(m) {
   p.blend = 0; p.yl = 0; p.yr = 0; p.pl = 0; p.pr = 0; p.rt = 0;
   p.spec = { acc: new Float64Array(FFTN), count: 0, avgN: 0 };
   p.rds = new Rds(r);
+  p.specRate = Fw;
+
+  if (m.mode === 'am') {
+    p.am = true;
+    p.specRate = r; // spectru îngust în jurul postului, după translație și decimare
+    const D = Math.max(1, Math.floor(r / 32000));
+    p.Fa = r / D;
+    const hd = lowpass(oddTaps(5.5 / ((p.Fa - 14000) / r)), 0.5 / D);
+    p.amDi = new Decim(hd, D); p.amDq = new Decim(hd, D);
+    p.carrier = 0; p.kc = 1 / (p.Fa * 0.2);
+  }
   P = p;
   updateDeemph();
-  host.postMessage({ type: 'info', Fw, Fm: r, Fa: p.Fa });
+  updateAmFilter();
+  host.postMessage({ type: 'info', am: !!p.am, Fw, Fm: r, Fa: p.Fa });
 }
 
 function processBlock(raw) {
@@ -484,7 +505,7 @@ function processBlock(raw) {
 
   // ---- spectru ----
   if (skipBlocks > 0) skipBlocks--;
-  else if (n >= FFTN && seq > 0) spectrum(I, Q, n);
+  else if (!p.am && n >= FFTN && seq > 0) spectrum(I, Q, n);
 
   // ---- translație de frecvență (offset față de DC) ----
   if (p.shift) {
@@ -508,6 +529,8 @@ function processBlock(raw) {
     st.q.process(Q, n);
     I = st.i.out; Q = st.q.out; n = k;
   }
+
+  if (p.am) { demodAm(I, Q, n); return; }
 
   // ---- demodulare FM + PLL pilot ----
   const mpx = buf('mpx', n), sub = buf('sub', n);
@@ -563,7 +586,36 @@ function processBlock(raw) {
     L[i] = yl; R[i] = yr;
   }
   p.blend = bl; p.yl = yl; p.yr = yr;
+  emitAudio(L, R, nb);
+}
 
+function demodAm(I, Q, n) {
+  const p = P;
+  if (skipBlocks === 0 && n >= FFTN && seq > 0) spectrum(I, Q, n);
+  let pow = 0;
+  for (let i = 0; i < n; i++) pow += I[i] * I[i] + Q[i] * Q[i];
+  p.pow += pow; p.powN += n;
+  const na = p.amDi.process(I, n);
+  p.amDq.process(Q, n);
+  const nb = p.chI.process(p.amDi.out, na);
+  p.chQ.process(p.amDq.out, na);
+  if (nb < 2) return;
+  const a = p.chI.out, b = p.chQ.out, L = buf('L', nb), kc = p.kc;
+  let c = p.carrier;
+  for (let i = 0; i < nb; i++) {
+    const env = Math.hypot(a[i], b[i]);
+    if (c === 0) c = env;
+    c += kc * (env - c);
+    const v = (0.5 * (env - c)) / Math.max(c, 1e-4);
+    L[i] = v > 1 ? 1 : v < -1 ? -1 : v;
+  }
+  p.carrier = c;
+  emitAudio(L, L, nb);
+}
+
+// Reeșantionare la rata plăcii audio și trimitere către AudioWorklet.
+function emitAudio(L, R, nb) {
+  const p = P;
   const step = (p.Fa / p.Fout) * (1 + adj);
   const out = new Float32Array((Math.ceil(nb / step) + 4) * 2);
   let t = p.rt, o = 0;
@@ -581,7 +633,7 @@ function processBlock(raw) {
 
 function spectrum(I, Q, n) {
   const p = P, s = p.spec;
-  if (!s.avgN) s.avgN = Math.max(1, Math.round(p.Fw / n / 30));
+  if (!s.avgN) s.avgN = Math.max(1, Math.round(p.specRate / n / 30));
   for (let k = 0; k < FFTN; k++) { fftRe[k] = I[k] * fftWin[k]; fftIm[k] = Q[k] * fftWin[k]; }
   fft(fftRe, fftIm);
   const acc = s.acc;
@@ -594,8 +646,8 @@ function spectrum(I, Q, n) {
   const chanDb = p.powN ? 10 * Math.log10(p.pow / p.powN + 1e-20) : -200;
   p.pow = 0; p.powN = 0;
   host.postMessage({
-    type: 'spectrum', db, rate: p.Fw, seq, chanDb,
+    type: 'spectrum', db, rate: p.specRate, seq, chanDb,
     pilot: p.locked, stereo: p.locked && settings.stereo,
-    rds: p.rds.dirty ? p.rds.snapshot() : undefined,
+    rds: !p.am && p.rds.dirty ? p.rds.snapshot() : undefined,
   }, [db.buffer]);
 }

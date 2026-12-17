@@ -4,7 +4,7 @@ import { Airspy } from './airspy.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.7.5';
+export const APP_VERSION = '0.8.0';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -17,7 +17,17 @@ const BANDS = {
   oirt: [65.8e6, 74e6],
 };
 const OFFSET = { rtl: 250000, airspy: 0 }; // RTL: acord decalat ca să evităm vârful DC
+const AM_OFFSET = { rtl: 300000, airspy: 0 };
 const FREQ_MIN = 24e6, FREQ_MAX = 1700e6;
+// benzile AM; def = frecvența la prima deschidere
+const AM_BANDS = {
+  lw: { range: [148.5e3, 283.5e3], def: 153e3 },
+  mw: { range: [526.5e3, 1606.5e3], def: 999e3 },
+  sw: { range: [1.7e6, 28.8e6], def: 6070e3 },
+};
+const SPYVERTER_LO = 120e6;
+const inAmRange = (f) => f >= AM_BANDS.lw.range[0] && f <= AM_BANDS.sw.range[1];
+const amBandOf = (f) => Object.keys(AM_BANDS).find((k) => f >= AM_BANDS[k].range[0] && f <= AM_BANDS[k].range[1]);
 const SEEK_SNR = 12; // dB
 // canalele DAB din Banda III (MHz)
 const DAB_CHANNELS = [
@@ -30,6 +40,10 @@ const DAB_CHANNELS = [
 ];
 const DAB_FREQ = Object.fromEntries(DAB_CHANNELS);
 const isDab = () => cfg.mode === 'dab';
+const isAm = () => cfg.mode in AM_BANDS;
+const curStep = () => (isAm() ? cfg.amStep[cfg.mode] : cfg.step);
+const amAllowed = () => kind !== 'airspy' || cfg.spyverter;
+const fmtFreq = (f) => (f < 30e6 ? `${+(f / 1e3).toFixed(1)} kHz` : `${fmtMHz(f)} MHz`);
 const PTY_NAMES = ['', 'Știri', 'Actualități', 'Informații', 'Sport', 'Educație', 'Teatru', 'Cultură', 'Știință',
   'Divertisment', 'Muzică pop', 'Muzică rock', 'Muzică ușoară', 'Clasică ușoară', 'Muzică clasică', 'Altă muzică',
   'Meteo', 'Finanțe', 'Copii', 'Social', 'Religie', 'Emisiuni interactive', 'Călătorii', 'Timp liber', 'Jazz',
@@ -42,6 +56,7 @@ const cfg = {
   presets: [],
   openInTab: false, win: null, lang: 'auto',
   mode: 'fm', dabChannel: '12C', dabSid: null, dabList: [],
+  lastFreq: {}, amStep: { lw: 9000, mw: 9000, sw: 5000 }, amBw: 9000, spyverter: false,
 };
 
 // ---------------- stare runtime ----------------
@@ -104,8 +119,8 @@ function updateFreqDisplay() {
     return;
   }
   inp.readOnly = false;
-  $('freqUnit').textContent = 'MHz';
-  if (document.activeElement !== inp) inp.value = (cfg.freq / 1e6).toFixed(2);
+  $('freqUnit').textContent = isAm() ? 'kHz' : 'MHz';
+  if (document.activeElement !== inp) inp.value = isAm() ? String(+(cfg.freq / 1e3).toFixed(1)) : (cfg.freq / 1e6).toFixed(2);
   updateRdsUI();
   for (const el of document.querySelectorAll('.chip')) el.classList.toggle('current', +el.dataset.f === cfg.freq);
 }
@@ -145,7 +160,7 @@ function updateRdsUI() {
   else { ps.textContent = p && p.name ? p.name : ' '; ps.classList.add('preset'); }
   $('rtText').textContent = r.rt || ' ';
   $('rtText').title = r.rt || '';
-  $('ptyText').textContent = r.pty > 0 ? T(PTY_NAMES[r.pty]) : '';
+  $('ptyText').textContent = isAm() ? `AM · ${cfg.mode.toUpperCase()}` : r.pty > 0 ? T(PTY_NAMES[r.pty]) : '';
   $('ctText').textContent = r.ct ? '🕒 ' + r.ct : '';
   $('piText').textContent = r.pi != null ? 'PI ' + r.pi.toString(16).toUpperCase().padStart(4, '0') : '';
   $('rdsBadge').classList.toggle('on', !!r.synced);
@@ -162,7 +177,9 @@ function updateGainUI() {
     g.max = RTL_GAINS.length - 1; g.value = cfg.rtlGainIdx; auto.checked = cfg.rtlAuto;
     $('gainText').textContent = cfg.rtlAuto ? T('auto') : `${(RTL_GAINS[cfg.rtlGainIdx] / 10).toFixed(1)} dB`;
   }
-  g.disabled = auto.checked;
+  const direct = !!(radio && radio.direct); // eșantionare directă: tunerul e ocolit, câștigul nu se reglează
+  if (direct && !auto.checked) $('gainText').textContent = T('fix');
+  g.disabled = auto.checked || direct;
 }
 
 function applyVolume() {
@@ -230,19 +247,20 @@ function renderDabList() {
 function renderFmPresets() {
   const list = $('presetList');
   list.textContent = '';
-  if (!cfg.presets.length) {
+  const shown = cfg.presets.filter((p) => (isAm() ? amBandOf(p.f) === cfg.mode : !inAmRange(p.f)));
+  if (!shown.length) {
     const s = document.createElement('span');
     s.className = 'empty';
     s.textContent = T('Niciun post salvat. Acordează un post și apasă „Salvează”.');
     list.append(s);
     return;
   }
-  for (const p of [...cfg.presets].sort((a, b) => a.f - b.f)) {
+  for (const p of shown.sort((a, b) => a.f - b.f)) {
     const chip = document.createElement('div');
     chip.className = 'chip';
     chip.dataset.f = p.f;
     const b = document.createElement('b');
-    b.textContent = fmtMHz(p.f);
+    b.textContent = isAm() ? String(+(p.f / 1e3).toFixed(1)) : fmtMHz(p.f);
     chip.append(b);
     if (p.name) { const s = document.createElement('span'); s.textContent = p.name; chip.append(s); }
     const x = document.createElement('button');
@@ -264,7 +282,7 @@ function exportPresets() {
   if (!cfg.presets.length) { setStatus(T('Nu există posturi salvate de exportat.')); return; }
   const data = {
     app: 'SDR Radio Player', version: 1, exported: new Date().toISOString(),
-    presets: [...cfg.presets].sort((a, b) => a.f - b.f).map((p) => ({ mhz: +(p.f / 1e6).toFixed(3), name: p.name || '' })),
+    presets: [...cfg.presets].sort((a, b) => a.f - b.f).map((p) => ({ mhz: +(p.f / 1e6).toFixed(4), name: p.name || '' })),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -289,7 +307,7 @@ function importPresets(text) {
     v = parseFloat(v);
     if (!Number.isFinite(v)) { skipped++; continue; }
     const f = Math.round(v < 2000 ? v * 1e6 : v < 2e6 ? v * 1e3 : v); // MHz, kHz sau Hz
-    if (f < FREQ_MIN || f > FREQ_MAX) { skipped++; continue; }
+    if (!inAmRange(f) && (f < FREQ_MIN || f > FREQ_MAX)) { skipped++; continue; }
     const name = (it && typeof it === 'object' && typeof it.name === 'string' ? it.name : '').trim().slice(0, 40);
     const ex = cfg.presets.find((p) => Math.abs(p.f - f) < 1000);
     if (ex) { if (name && name !== ex.name) { ex.name = name; updated++; } }
@@ -301,7 +319,7 @@ function importPresets(text) {
 }
 
 function dspSettings() {
-  return { stereo: cfg.stereo, deemph: cfg.deemph, invert: cfg.invert };
+  return { stereo: cfg.stereo, deemph: cfg.deemph, invert: cfg.invert, amBw: cfg.amBw };
 }
 
 // ---------------- sunet pe boxă (Google Cast) ----------------
@@ -345,8 +363,9 @@ function showCastHelp() {
 // ---------------- acord ----------------
 function setFreq(f, { snap = false } = {}) {
   if (!Number.isFinite(f)) return;
-  if (snap) f = Math.round(f / cfg.step) * cfg.step;
-  f = Math.round(Math.min(FREQ_MAX, Math.max(FREQ_MIN, f)));
+  if (snap) f = Math.round(f / curStep()) * curStep();
+  const [lo, hi] = isAm() ? AM_BANDS[cfg.mode].range : [FREQ_MIN, FREQ_MAX];
+  f = Math.round(Math.min(hi, Math.max(lo, f)));
   cfg.freq = f;
   updateFreqDisplay();
   saveCfg();
@@ -360,15 +379,19 @@ function tuneHardware(force = false) {
     const key = cfg.mode + f;
     if (key === hwFreq && !force) return;
     force = false;
-    const center = f + (isDab() ? 0 : OFFSET[kind]);
-    const res = await radio.setFrequency(center);
+    const am = isAm();
+    const center = f + (isDab() ? 0 : am ? AM_OFFSET[kind] : OFFSET[kind]);
+    const spy = kind === 'airspy' && am && cfg.spyverter;
+    if (radio.setBiasTee) await radio.setBiasTee(spy);
+    const res = await radio.setFrequency(center + (spy ? SPYVERTER_LO : 0));
     if (res && res.locked === false) setStatus(T('Atenție: PLL-ul tunerului nu s-a sincronizat la {0} MHz — tunerul nu e acordat corect.', fmtMHz(f)), 'err');
+    updateGainUI();
     hwFreq = key;
     tuneSeq++;
     rds = null;
     dab = null;
     updateRdsUI();
-    seqCenter.set(tuneSeq, center);
+    seqCenter.set(tuneSeq, am ? f : center); // în AM spectrul e centrat pe post
     if (seqCenter.size > 20) seqCenter.delete(seqCenter.keys().next().value);
     if (worker) worker.postMessage({ type: 'tune', seq: tuneSeq });
   }).catch((e) => setStatus(T('Eroare la acord: {0}', explain(e)), 'err'));
@@ -402,11 +425,12 @@ function powAt(spec, f, bw) {
 }
 
 function isStation(spec, f) {
-  const p0 = powAt(spec, f, 50000);
+  const bw = isAm() ? 500 : 50000; // AM: căutăm purtătoarea
+  const p0 = powAt(spec, f, bw);
   if (p0 == null) return false;
-  if (p0 - spec.floor < SEEK_SNR) return false;
-  for (const nb of [f - cfg.step, f + cfg.step]) {
-    const pn = powAt(spec, nb, 50000);
+  if (p0 - spec.floor < (isAm() ? 18 : SEEK_SNR)) return false;
+  for (const nb of [f - curStep(), f + curStep()]) {
+    const pn = powAt(spec, nb, bw);
     if (pn != null && pn > p0 + 0.5) return false;
   }
   return true;
@@ -414,7 +438,7 @@ function isStation(spec, f) {
 
 function visible(spec, f) {
   const d = f - spec.center;
-  return Math.abs(d) < spec.rate * 0.4 && Math.abs(d) > 120000;
+  return Math.abs(d) < spec.rate * 0.4 && (isAm() || Math.abs(d) > 120000);
 }
 
 async function seek(dir) {
@@ -423,8 +447,8 @@ async function seek(dir) {
   const st = (seekState = { cancel: false });
   applyVolume();
   setStatus(T('Caut posturi…'));
-  const [lo, hi] = BANDS[cfg.band];
-  const step = cfg.step;
+  const [lo, hi] = isAm() ? AM_BANDS[cfg.mode].range : BANDS[cfg.band];
+  const step = curStep();
   const K = Math.floor((hi - lo) / step);
   let f = Math.round(cfg.freq / step) * step;
   let found = false;
@@ -444,7 +468,7 @@ async function seek(dir) {
   } finally {
     seekState = null;
     applyVolume();
-    setStatus(found ? T('Post găsit: {0} MHz', fmtMHz(cfg.freq)) : (st.cancel ? T('Căutare oprită.') : T('Niciun post găsit.')), found ? 'ok' : '');
+    setStatus(found ? T('Post găsit: {0}', fmtFreq(cfg.freq)) : (st.cancel ? T('Căutare oprită.') : T('Niciun post găsit.')), found ? 'ok' : '');
   }
 }
 
@@ -500,16 +524,16 @@ function drawSpectrum(spec) {
     g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke();
   }
   const span = spec.rate, f0 = spec.center - span / 2;
-  const tick = span <= 1.2e6 ? 100000 : span <= 2.6e6 ? 200000 : 500000;
+  const tick = span <= 500e3 ? 50000 : span <= 1.2e6 ? 100000 : span <= 2.6e6 ? 200000 : 500000;
   for (let f = Math.ceil(f0 / tick) * tick; f < f0 + span; f += tick) {
     const x = Math.round(((f - f0) / span) * W) + 0.5;
     g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke();
-    g.fillText((f / 1e6).toFixed(1), x + 3 * dpr, H - 4 * dpr);
+    g.fillText(isAm() ? String(Math.round(f / 1e3)) : (f / 1e6).toFixed(1), x + 3 * dpr, H - 4 * dpr);
   }
 
   // postul acordat
   const mf = isDab() ? DAB_FREQ[cfg.dabChannel] * 1e6 : cfg.freq;
-  const xs = ((mf - f0) / span) * W, bw = ((isDab() ? 768000 : 100000) / span) * W;
+  const xs = ((mf - f0) / span) * W, bw = ((isDab() ? 768000 : isAm() ? cfg.amBw / 2 : 100000) / span) * W;
   g.fillStyle = '#ffb43a22';
   g.fillRect(xs - bw, 0, 2 * bw, H);
   g.strokeStyle = '#ffb43a'; g.beginPath(); g.moveTo(Math.round(xs) + 0.5, 0); g.lineTo(Math.round(xs) + 0.5, H); g.stroke();
@@ -540,7 +564,7 @@ function drawSpectrum(spec) {
 
 function updateMeter(spec) {
   if (isDab()) return; // în DAB+ indicatorul arată calitatea FIC
-  const p = powAt(spec, cfg.freq, 60000);
+  const p = powAt(spec, cfg.freq, isAm() ? 1000 : 60000);
   if (p == null) return;
   const snr = Math.max(0, p - spec.floor);
   $('meterBar').style.width = Math.min(100, (snr / 45) * 100) + '%';
@@ -557,7 +581,8 @@ function freqFromCanvasX(cv, clientX) {
 function onWorkerMsg(e) {
   const m = e.data;
   if (m.type === 'info') {
-    if (m.dab) setStatus(T('{0} · DAB+ · {1} MS/s · audio {2} Hz', radio ? radio.info : '', (m.Fw / 1e6).toFixed(3), ctx.sampleRate), 'ok');
+    if (m.am) setStatus(T('{0} · {1} MS/s · AM · audio {2} Hz', radio ? radio.info : '', (m.Fw / 1e6).toFixed(3), ctx.sampleRate), 'ok');
+    else if (m.dab) setStatus(T('{0} · DAB+ · {1} MS/s · audio {2} Hz', radio ? radio.info : '', (m.Fw / 1e6).toFixed(3), ctx.sampleRate), 'ok');
     else setStatus(T('{0} · {1} MS/s · demodulare la {2} kHz · audio {3} Hz', radio ? radio.info : '', (m.Fw / 1e6).toFixed(3), (m.Fm / 1e3).toFixed(1), ctx.sampleRate), 'ok');
     return;
   }
@@ -606,8 +631,9 @@ function startWorker() {
   const ch = new MessageChannel();
   node.port.postMessage({ port: ch.port2, flush: true, target: isDab() ? 0.6 : 0.25 }, [ch.port2]);
   worker.postMessage({ type: 'audioPort', port: ch.port1 }, [ch.port1]);
-  worker.postMessage({ type: 'config', kind, inRate: inRateCur, audioRate: ctx.sampleRate, shift: OFFSET[kind], settings: dspSettings() });
-  lastSpec = null; dab = null;
+  worker.postMessage({ type: 'config', kind, mode: isAm() ? 'am' : 'fm', inRate: inRateCur, audioRate: ctx.sampleRate,
+    shift: isAm() ? AM_OFFSET[kind] : OFFSET[kind], settings: dspSettings() });
+  lastSpec = null; dab = null; floorS = null;
 }
 
 // ---------------- DAB+ ----------------
@@ -720,17 +746,32 @@ async function scanDab() {
 
 function setMode(mode) {
   if (mode === cfg.mode) return;
+  switchMode(mode);
+  if (radio) { startWorker(); tuneHardware(true); }
+}
+
+// Schimbă modul și ține minte ultima frecvență din FM și din fiecare bandă AM.
+function switchMode(mode) {
   if (seekState) seekState.cancel = true;
   if (dabScan) dabScan.cancel = true;
+  if (!isDab()) cfg.lastFreq[cfg.mode] = cfg.freq;
   cfg.mode = mode;
+  if (!isDab()) cfg.freq = cfg.lastFreq[mode] ?? (isAm() ? AM_BANDS[mode].def : cfg.freq);
+  if (isAm()) $('amStep').value = String(curStep());
+  rds = null;
   saveCfg();
   applyMode();
-  if (radio) { startWorker(); tuneHardware(true); }
+}
+
+// Airspy începe de la 24 MHz: benzile LW/MW/SW apar doar cu SpyVerter bifat.
+function updateHfUI() {
+  document.body.classList.toggle('no-hf', !amAllowed());
 }
 
 function applyMode() {
   document.body.classList.toggle('mode-dab', isDab());
-  document.body.classList.toggle('mode-fm', !isDab());
+  document.body.classList.toggle('mode-fm', !isDab() && !isAm());
+  document.body.classList.toggle('mode-am', isAm());
   for (const b of document.querySelectorAll('.mode-btn')) b.classList.toggle('active', b.dataset.mode === cfg.mode);
   $('presetsTitle').textContent = T(isDab() ? 'Posturi DAB+' : 'Posturi salvate');
   $('rdsBadge').textContent = isDab() ? 'DAB+' : 'RDS';
@@ -801,6 +842,8 @@ async function connect(which) {
     kind = which;
     document.body.classList.remove('kind-rtl', 'kind-airspy');
     document.body.classList.add('kind-' + which);
+    updateHfUI();
+    if (isAm() && !amAllowed()) switchMode('fm');
     radio = new Drv(device);
     await radio.open();
     const { inRate } = await radio.configure();
@@ -843,6 +886,7 @@ async function disconnect(resetStatus = true) {
   if (r) await r.close();
   if (node) node.port.postMessage({ flush: true });
   hwFreq = null; lastSpec = null; rds = null; dab = null;
+  updateGainUI();
   updateRdsUI();
   $('btnStop').disabled = true;
   $('btnRtl').classList.remove('active');
@@ -862,8 +906,8 @@ function bindUI() {
   $('btnCast').onclick = showCastHelp;
   $('castClose').onclick = () => $('castDlg').close();
 
-  $('stepUp').onclick = () => (isDab() ? stepDabChannel(1) : setFreq(cfg.freq + cfg.step, { snap: true }));
-  $('stepDown').onclick = () => (isDab() ? stepDabChannel(-1) : setFreq(cfg.freq - cfg.step, { snap: true }));
+  $('stepUp').onclick = () => (isDab() ? stepDabChannel(1) : setFreq(cfg.freq + curStep(), { snap: true }));
+  $('stepDown').onclick = () => (isDab() ? stepDabChannel(-1) : setFreq(cfg.freq - curStep(), { snap: true }));
   $('seekUp').onclick = () => (isDab() ? stepDabService(1) : seek(1));
   $('seekDown').onclick = () => (isDab() ? stepDabService(-1) : seek(-1));
 
@@ -871,7 +915,11 @@ function bindUI() {
   fi.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
       let v = parseFloat(fi.value.replace(',', '.'));
-      if (v < 2000) v *= 1e6; else if (v < 2e6) v *= 1e3;
+      if (isAm()) {
+        v = v <= 30 ? v * 1e6 : v < 30000 ? v * 1e3 : v; // MHz, kHz sau Hz
+        const b = amBandOf(v);
+        if (b && b !== cfg.mode) setMode(b); // frecvență din altă bandă: trecem pe ea
+      } else if (v < 2000) v *= 1e6; else if (v < 2e6) v *= 1e3;
       fi.blur();
       setFreq(v);
     } else if (e.key === 'Escape') { fi.blur(); updateFreqDisplay(); }
@@ -881,7 +929,7 @@ function bindUI() {
   fi.addEventListener('wheel', (e) => {
     e.preventDefault();
     if (isDab()) stepDabChannel(e.deltaY < 0 ? 1 : -1);
-    else setFreq(cfg.freq + (e.deltaY < 0 ? 1 : -1) * cfg.step, { snap: true });
+    else setFreq(cfg.freq + (e.deltaY < 0 ? 1 : -1) * curStep(), { snap: true });
   }, { passive: false });
 
   for (const b of document.querySelectorAll('.mode-btn')) b.onclick = () => setMode(b.dataset.mode);
@@ -918,6 +966,16 @@ function bindUI() {
   $('invert').onchange = (e) => { cfg.invert = e.target.checked; pushSettings(); };
   $('step').value = String(cfg.step);
   $('step').onchange = (e) => { cfg.step = +e.target.value; saveCfg(); };
+  $('amStep').value = String(cfg.amStep[cfg.mode] || 9000);
+  $('amStep').onchange = (e) => { if (isAm()) { cfg.amStep[cfg.mode] = +e.target.value; saveCfg(); } };
+  $('amBw').value = String(cfg.amBw);
+  $('amBw').onchange = (e) => { cfg.amBw = +e.target.value; pushSettings(); };
+  $('spyverter').checked = cfg.spyverter;
+  $('spyverter').onchange = (e) => {
+    cfg.spyverter = e.target.checked; saveCfg(); updateHfUI();
+    if (isAm() && !amAllowed()) setMode('fm');
+    else tuneHardware(true);
+  };
   $('band').value = cfg.band;
   $('band').onchange = (e) => {
     cfg.band = e.target.value; saveCfg();
@@ -965,7 +1023,7 @@ function bindUI() {
 
   $('savePreset').onclick = () => {
     const existing = cfg.presets.find((p) => Math.abs(p.f - cfg.freq) < 1000);
-    const name = prompt(T('Nume pentru {0} MHz (opțional):', fmtMHz(cfg.freq)),
+    const name = prompt(T('Nume pentru {0} (opțional):', fmtFreq(cfg.freq)),
       (existing && existing.name) || (rds && rds.ps ? rds.ps.trim() : ''));
     if (name === null) return;
     if (existing) existing.name = name.trim();
@@ -981,7 +1039,7 @@ function bindUI() {
     });
     cv.addEventListener('wheel', (e) => {
       e.preventDefault();
-      setFreq(cfg.freq + (e.deltaY < 0 ? 1 : -1) * cfg.step, { snap: true });
+      setFreq(cfg.freq + (e.deltaY < 0 ? 1 : -1) * curStep(), { snap: true });
     }, { passive: false });
   }
 
@@ -994,8 +1052,8 @@ function bindUI() {
       if (e.shiftKey) stepDabService(dir); else stepDabChannel(dir);
       return;
     }
-    if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? seek(1) : setFreq(cfg.freq + cfg.step, { snap: true }); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? seek(-1) : setFreq(cfg.freq - cfg.step, { snap: true }); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); e.shiftKey ? seek(1) : setFreq(cfg.freq + curStep(), { snap: true }); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); e.shiftKey ? seek(-1) : setFreq(cfg.freq - curStep(), { snap: true }); }
     else if (e.key === 'm' || e.key === 'M') { cfg.muted = !cfg.muted; applyVolume(); saveCfg(); }
   });
 

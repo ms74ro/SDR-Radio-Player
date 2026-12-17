@@ -42,7 +42,7 @@ $manifest = @'
 {
   "name": "SDR Radio Player",
   "short_name": "SDR Radio",
-  "description": "FM (RDS) and DAB+ radio in the browser, using an RTL-SDR or Airspy over WebUSB.",
+  "description": "FM, DAB+ and LW/MW/SW radio in the browser, using an RTL-SDR or Airspy over WebUSB.",
   "lang": "en",
   "start_url": "./",
   "scope": "./",

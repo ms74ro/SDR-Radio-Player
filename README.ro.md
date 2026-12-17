@@ -2,9 +2,9 @@
 
 [English](README.md)
 
-Versiunea curentă: **0.7.5** – vezi [CHANGELOG.md](CHANGELOG.md).
+Versiunea curentă: **0.8.0** – vezi [CHANGELOG.md](CHANGELOG.md).
 
-Radio FM stereo cu RDS și radio digital **DAB+**, direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
+Radio FM stereo cu RDS, radio digital **DAB+** și **LW / MW / SW** (AM), direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
 prin WebUSB. Toată procesarea (demodulare FM, decodare stereo și RDS, spectru) rulează local, în browser – nu trebuie
 instalat nimic altceva.
 
@@ -23,6 +23,7 @@ Interfața este disponibilă în română și engleză (automat după limba brow
 - FM mono/stereo cu PLL pe pilotul de 19 kHz, deemfază de 50 µs (Europa) sau 75 µs (SUA)
 - **DAB+** (Banda III, canalele 5A–13F): scanare de canale, listă de posturi cu ansamblu și debit, audio HE-AAC decodat de browser. Posturile DAB clasic (MP2) apar în listă, dar nu pot fi redate încă.
 - RDS: numele postului (PS), RadioText, tipul programului (PTY), cod PI, ora transmisă de post (CT), indicatori TP/TA
+- **LW, MW și SW (AM)**: lățime de filtru 4–12 kHz, pași de 1/5/9/10 kHz, spectru îngust, căutare și posturi salvate pe fiecare bandă (vezi [Unde lungi, medii și scurte](#unde-lungi-medii-și-scurte))
 - Spectru și waterfall în timp real: click pentru acord, rotița mouse-ului schimbă frecvența
 - Căutare automată de posturi (⏮ / ⏭, sau Shift+← / Shift+→)
 - Posturi salvate, cu nume, export și import într-un fișier `.json`
@@ -31,6 +32,21 @@ Interfața este disponibilă în română și engleză (automat după limba brow
 - Taste: ← / → pas, Shift+← / Shift+→ căutare, M = mut
 - Rotița mouse-ului: pe frecvență/spectru schimbă postul, pe Volum ±5% (Shift: ±1%), pe Câștig un pas
 - **🔊 Pe boxă**: arată cum trimiți sunetul pe o boxă Google Nest, un grup de boxe sau Chromecast cu *Proiectează fila* din Chrome
+
+## Unde lungi, medii și scurte
+
+| Receptor | LW (148,5–283,5 kHz) | MW (526,5–1606,5 kHz) | SW (1,7–28,8 MHz) |
+|---|---|---|---|
+| RTL-SDR Blog V4 (convertor integrat) | slab (sub limita de 500 kHz) | da | da |
+| RTL-SDR Blog V3 (eșantionare directă) | slab (sub limita de 500 kHz) | da | da |
+| Airspy R2 / Mini **cu SpyVerter** | da | da | da |
+| Alte stick-uri RTL-SDR | doar dacă sunt modificate pentru eșantionare directă | | |
+
+- **Antena:** antena telescopică de FM nu prinde aproape nimic aici. Folosește un fir lung, ideal afară sau la geam.
+- **Airspy:** bifează **SpyVerter instalat** ca să apară butoanele LW/MW/SW. În aceste benzi playerul alimentează
+  SpyVerter-ul prin conectorul de antenă (bias-tee, 4,5 V), deci bifează doar când SpyVerter-ul e conectat. FM și DAB+
+  se recepționează fără SpyVerter pe traseu.
+- În eșantionare directă (V3) tunerul e ocolit: sliderul de câștig e inactiv, contează doar *AGC automat* (digital).
 
 ## Structură
 

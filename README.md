@@ -2,9 +2,9 @@
 
 [Română](README.ro.md)
 
-Current version: **0.7.5** – see [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.8.0** – see [CHANGELOG.md](CHANGELOG.md).
 
-Stereo FM radio with RDS and **DAB+** digital radio, right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
+Stereo FM radio with RDS, **DAB+** digital radio and **LW / MW / SW** (AM), right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
 over WebUSB. All processing (FM demodulation, stereo and RDS decoding, spectrum) runs locally in the browser – there is
 nothing else to install.
 
@@ -23,6 +23,7 @@ The interface is available in English and Romanian (automatic from the browser l
 - Mono/stereo FM with a PLL on the 19 kHz pilot, 50 µs (Europe) or 75 µs (USA) de-emphasis
 - **DAB+** (Band III, channels 5A–13F): channel scan, station list with ensemble and bitrate, HE-AAC audio decoded by the browser. Classic DAB (MP2) stations are listed but not playable yet.
 - RDS: station name (PS), RadioText, programme type (PTY), PI code, clock time (CT), TP/TA indicators
+- **LW, MW and SW (AM)**: filter width 4–12 kHz, steps of 1/5/9/10 kHz, narrow spectrum, search and saved stations per band (see [Long, medium and short wave](#long-medium-and-short-wave))
 - Live spectrum and waterfall: click to tune, mouse wheel changes the frequency
 - Automatic station search (⏮ / ⏭, or Shift+← / Shift+→)
 - Saved stations with names, export and import as a `.json` file
@@ -31,6 +32,21 @@ The interface is available in English and Romanian (automatic from the browser l
 - Keys: ← / → step, Shift+← / Shift+→ search, M = mute
 - Mouse wheel: on the frequency/spectrum changes station, on Volume ±5% (Shift: ±1%), on Gain one step
 - **🔊 Cast to speaker**: shows how to send the sound to a Google Nest speaker, speaker group or Chromecast with Chrome's *Cast tab*
+
+## Long, medium and short wave
+
+| Receiver | LW (148.5–283.5 kHz) | MW (526.5–1606.5 kHz) | SW (1.7–28.8 MHz) |
+|---|---|---|---|
+| RTL-SDR Blog V4 (built-in upconverter) | weak (below the 500 kHz spec) | yes | yes |
+| RTL-SDR Blog V3 (direct sampling) | weak (below the 500 kHz spec) | yes | yes |
+| Airspy R2 / Mini **with a SpyVerter** | yes | yes | yes |
+| Other RTL-SDR sticks | only if modified for direct sampling | | |
+
+- **Antenna:** the FM telescopic antenna picks up almost nothing here. Use a long wire, ideally outdoors or at a window.
+- **Airspy:** tick **SpyVerter installed** to get the LW/MW/SW buttons. In those bands the player powers the SpyVerter
+  through the antenna connector (bias tee, 4.5 V), so only tick it when the SpyVerter is connected. FM and DAB+ are
+  received without the SpyVerter in line.
+- With direct sampling (V3) the tuner is bypassed: the gain slider is inactive, only *Automatic AGC* (digital) applies.
 
 ## Project layout
 
