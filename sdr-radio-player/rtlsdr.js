@@ -53,8 +53,6 @@ export class RtlSdr {
     this.q = Promise.resolve();
     this.running = false;
     this.ppm = 0;
-    this.direct = false; // eșantionare directă (HF pe V3 și pe stick-uri modificate)
-    this.gain = null;
     this.info = 'RTL-SDR';
   }
 
@@ -280,41 +278,8 @@ export class RtlSdr {
     });
   }
 
-  // Sub 24 MHz tunerul R82xx nu poate acorda. V4 are upconverter HF integrat (vezi R82xx.setFreq);
-  // celelalte stick-uri folosesc eșantionarea directă pe ramura Q (RTL-SDR Blog V3 are circuitul necesar).
-  async _setDirect(on) {
-    this.step = T('acord: eșantionare directă');
-    if (on) {
-      await this.demodWrite(1, 0xb1, 0x1a, 1);
-      await this.demodWrite(1, 0x15, 0x00, 1); // fără inversare de spectru
-      await this.demodWrite(0, 0x08, 0x4d, 1);
-      await this.demodWrite(0, 0x06, 0x90, 1); // ADC Q
-    } else {
-      await this.demodWrite(0, 0x06, 0x80, 1);
-      await this.demodWrite(1, 0x15, 0x01, 1);
-      await this._setIfFreq(this.tuner.intFreq);
-    }
-    this.direct = on;
-    await this._applyGain();
-  }
-
-  // În eșantionare directă tunerul e ocolit: rămâne doar AGC-ul digital al RTL2832U.
-  async _applyGain() {
-    await this.demodWrite(0, 0x19, this.direct && this.gain == null ? 0x25 : 0x05, 1);
-    if (this.direct) return;
-    await this.setI2cRepeater(true);
-    await this.tuner.setGain(this.gain);
-  }
-
   setFrequency(hz) {
     return this._serial(async () => {
-      const direct = !this.tuner.isV4 && hz < 24e6;
-      if (direct !== this.direct) await this._setDirect(direct);
-      if (direct) {
-        this.step = T('acord: eșantionare directă');
-        await this._setIfFreq(Math.round(hz / (1 + this.ppm / 1e6)));
-        return { locked: true };
-      }
       this.step = T('acord: repeater I2C');
       await this.setI2cRepeater(true);
       await this.tuner.setFreq(Math.round(hz));
@@ -326,8 +291,8 @@ export class RtlSdr {
   setGain(gain) {
     return this._serial(async () => {
       this.step = T('setare câștig');
-      this.gain = gain;
-      await this._applyGain();
+      await this.setI2cRepeater(true);
+      await this.tuner.setGain(gain);
     });
   }
 
@@ -617,9 +582,7 @@ class R82xx {
   }
 
   async setFreq(freq) {
-    // Blog V4: semnalele HF trec prin upconverter-ul de 28,8 MHz
-    const rf = this.isV4 && freq < 28.8e6 ? freq + 28800000 : freq;
-    const lo = rf + this.intFreq;
+    const lo = freq + this.intFreq;
     this.rtl.step = T('acord: mux');
     await this._setMux(lo);
     this.rtl.step = T('acord: PLL');

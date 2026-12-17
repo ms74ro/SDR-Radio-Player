@@ -18,7 +18,6 @@ const REQ = {
   SET_LNA_AGC: 17,
   SET_MIXER_AGC: 18,
   GET_SAMPLERATES: 25,
-  GPIO_WRITE: 21,
   SET_PACKING: 26,
 };
 
@@ -42,7 +41,6 @@ export class Airspy {
     this.q = Promise.resolve();
     this.running = false;
     this.rates = [10000000, 2500000];
-    this.bias = false;
     this.info = 'Airspy';
   }
 
@@ -136,15 +134,6 @@ export class Airspy {
 
   setPpm() { return Promise.resolve(); }
 
-  // Alimentare 4,5 V pe conectorul de antenă (pentru SpyVerter): GPIO port 1, pin 13.
-  setBiasTee(on) {
-    return this._serial(async () => {
-      if (on === this.bias) return;
-      await this._out(REQ.GPIO_WRITE, on ? 1 : 0, (1 << 5) | 13);
-      this.bias = on;
-    });
-  }
-
   async startStream(onData, onError) {
     await this._serial(async () => {
       await this._out(REQ.RECEIVER_MODE, 0, 0);
@@ -173,7 +162,6 @@ export class Airspy {
   async close() {
     this.running = false;
     try { await this._out(REQ.RECEIVER_MODE, 0, 0); } catch (e) { /* ignore */ }
-    if (this.bias) { try { await this._out(REQ.GPIO_WRITE, 0, (1 << 5) | 13); } catch (e) { /* ignore */ } this.bias = false; }
     try { await this.dev.close(); } catch (e) { /* ignore */ }
   }
 }

@@ -38,7 +38,6 @@ Pe Linux s-ar putea să fie nevoie de o regulă udev care dă acces utilizatorul
 - Posturi salvate, cu nume; export și import într-un fișier .json (butoanele ⤓ Export / ⤒ Import)
 - Câștig manual sau AGC, corecție ppm (RTL-SDR)
 - Benzi: 87.5–108 MHz, 76–95 MHz (Japonia), 65.8–74 MHz (OIRT)
-- LW / MW / SW (AM): RTL-SDR Blog V3 (eșantionare directă) și V4 (convertor integrat); Airspy doar cu SpyVerter (bifează **SpyVerter instalat**, care îl și alimentează prin bias-tee). E nevoie de o antenă din fir lung.
 - Taste: ← / → pas, Shift+← / Shift+→ căutare, M = mut
 - Rotița mouse-ului: pe frecvență/spectru schimbă postul, pe Volum ±5% (Shift: ±1%), pe Câștig un pas
 - Interfață în română și engleză (automat după limba browserului sau din selectorul Limbă)

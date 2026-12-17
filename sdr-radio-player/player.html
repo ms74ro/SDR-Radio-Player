@@ -25,9 +25,6 @@
     <section class="radio">
       <div class="modes" role="tablist">
         <button class="mode-btn" data-mode="fm" role="tab">FM</button>
-        <button class="mode-btn hf" data-mode="lw" role="tab" title="Unde lungi (AM)">LW</button>
-        <button class="mode-btn hf" data-mode="mw" role="tab" title="Unde medii (AM)">MW</button>
-        <button class="mode-btn hf" data-mode="sw" role="tab" title="Unde scurte (AM)">SW</button>
         <button class="mode-btn" data-mode="dab" role="tab">DAB+</button>
       </div>
       <div class="display">
@@ -99,22 +96,6 @@
             <option value="oirt">65.8–74 MHz (OIRT)</option>
           </select>
         </label>
-        <label class="sel am-only">Pas
-          <select id="amStep">
-            <option value="1000">1 kHz</option>
-            <option value="5000">5 kHz</option>
-            <option value="9000">9 kHz</option>
-            <option value="10000">10 kHz</option>
-          </select>
-        </label>
-        <label class="sel am-only">Lățime filtru
-          <select id="amBw">
-            <option value="4000">4 kHz</option>
-            <option value="6000">6 kHz</option>
-            <option value="9000">9 kHz</option>
-            <option value="12000">12 kHz</option>
-          </select>
-        </label>
         <label class="sel">Limbă
           <select id="lang">
             <option value="auto">Automat</option>
@@ -126,21 +107,19 @@
           <input id="ppm" type="number" min="-200" max="200" step="1" value="0">
         </label>
         <label class="chk airspy-only"><input id="invert" type="checkbox"> Inversează spectrul</label>
-        <label class="chk airspy-only spy-row" title="Arată benzile LW, MW și SW. În aceste benzi playerul pornește alimentarea (bias-tee) pe conectorul de antenă."><input id="spyverter" type="checkbox"> SpyVerter instalat</label>
         <label class="switch-row ext-only" title="Oprit: playerul se deschide în fereastră proprie. Pornit: într-un tab. Se aplică la următorul click pe iconița extensiei.">
           <input id="openInTab" class="switch" type="checkbox" role="switch"> Deschide în tab
         </label>
       </div>
-      <p id="antHint" class="ant-hint" data-no-i18n></p>
     </section>
 
     <section class="presets">
       <div class="presets-head">
         <h2 id="presetsTitle">Posturi salvate</h2>
         <div class="presets-actions">
-          <button id="importPresets" class="btn small no-dab" title="Încarcă posturi dintr-un fișier .json">⤒ Import</button>
-          <button id="exportPresets" class="btn small no-dab" title="Salvează posturile într-un fișier .json">⤓ Export</button>
-          <button id="savePreset" class="btn small no-dab">★ Salvează postul curent</button>
+          <button id="importPresets" class="btn small fm-only" title="Încarcă posturi dintr-un fișier .json">⤒ Import</button>
+          <button id="exportPresets" class="btn small fm-only" title="Salvează posturile într-un fișier .json">⤓ Export</button>
+          <button id="savePreset" class="btn small fm-only">★ Salvează postul curent</button>
           <input id="importFile" type="file" accept=".json,application/json" hidden>
         </div>
       </div>
@@ -150,7 +129,7 @@
     <section class="scope">
       <canvas id="spectrum"></canvas>
       <canvas id="waterfall"></canvas>
-      <div class="scope-hint no-dab">Click pe spectru pentru acord · rotița mouse-ului schimbă frecvența</div>
+      <div class="scope-hint fm-only">Click pe spectru pentru acord · rotița mouse-ului schimbă frecvența</div>
     </section>
   </main>
 
