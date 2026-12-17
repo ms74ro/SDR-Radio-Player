@@ -5,7 +5,7 @@ import { HackRf, splitGain } from './hackrf.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.8.3-hackrf.2';
+export const APP_VERSION = '0.8.3-hackrf.3';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);

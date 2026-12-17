@@ -30,7 +30,7 @@ Cursorul **Câștig** reglează totalul în dB (0–102) și îl împarte singur
 | `extension/hackrf.js` | **nou**: driverul WebUSB HackRF (comenzi libhackrf, BSD-3-Clause) |
 | `extension/dsp-worker.js`, `dab-worker.js` | eșantioane int8 (cu semn) pentru HackRF |
 | `extension/player.*`, `i18n.js` | buton, câștig LNA/VGA/AMP, câmp ID USB |
-| `extension/manifest.json`, `_locales` | nume „SDR Radio Player (HackRF test)”, versiune `0.8.3.2` |
+| `extension/manifest.json`, `_locales` | nume „SDR Radio Player (HackRF test)”, versiune `0.8.3.3` |
 | `build-web.ps1` | generează `web/` din `extension/`, separat de build-ul principal |
 
 `web/` se publică automat pe GitHub Pages la `/hackrf-test/`. Extensia din `extension/` se încarcă ca de obicei (*Load unpacked*), dar nu e necesară.

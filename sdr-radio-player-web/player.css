@@ -81,6 +81,9 @@ main {
   gap: 12px;
 }
 
+/* în ferestre mici coloana se derulează; fără asta rândul cu modurile era turtit la înălțime zero */
+.radio > * { flex-shrink: 0; }
+
 .display {
   background: linear-gradient(180deg, #1a2430, #141b24);
   border: 1px solid #34414f;

@@ -29,7 +29,7 @@ The **Gain** slider sets the total in dB (0–102) and splits it automatically b
 | `extension/hackrf.js` | **new**: WebUSB HackRF driver (libhackrf commands, BSD-3-Clause) |
 | `extension/dsp-worker.js`, `dab-worker.js` | signed 8-bit (int8) samples for HackRF |
 | `extension/player.*`, `i18n.js` | button, LNA/VGA/AMP gain, USB ID field |
-| `extension/manifest.json`, `_locales` | name "SDR Radio Player (HackRF test)", version `0.8.3.2` |
+| `extension/manifest.json`, `_locales` | name "SDR Radio Player (HackRF test)", version `0.8.3.3` |
 | `build-web.ps1` | builds `web/` from `extension/`, separately from the main build |
 
 `web/` is published automatically on GitHub Pages at `/hackrf-test/`. The extension in `extension/` loads as usual (*Load unpacked*), but it is not required.
