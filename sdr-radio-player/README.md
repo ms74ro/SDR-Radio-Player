@@ -38,6 +38,7 @@ module must be blacklisted.
 - Saved stations with names; export and import as a .json file (⤓ Export / ⤒ Import buttons)
 - Manual gain or AGC, ppm correction (RTL-SDR)
 - Bands: 87.5–108 MHz, 76–95 MHz (Japan), 65.8–74 MHz (OIRT)
+- LW / MW / SW (AM): RTL-SDR Blog V3 (direct sampling) and V4 (upconverter); Airspy only with a SpyVerter (tick **SpyVerter installed**, which also powers it through the bias tee). A long wire antenna is needed.
 - Keys: ← / → step, Shift+← / Shift+→ search, M = mute
 - Mouse wheel: on the frequency/spectrum changes station, on Volume ±5% (Shift: ±1%), on Gain one step
 - Interface in English and Romanian (automatic from the browser language, or from the Language selector)
