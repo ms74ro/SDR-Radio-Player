@@ -1,0 +1,8 @@
+{
+  "appName": {
+    "message": "SDR Radio Player (RTL test)"
+  },
+  "appDesc": {
+    "message": "Radio FM, DAB+ și LW/MW/SW (AM), direct în Chrome, cu RTL-SDR sau Airspy prin WebUSB. Spectru, waterfall, căutare automată și posturi salvate."
+  }
+}
