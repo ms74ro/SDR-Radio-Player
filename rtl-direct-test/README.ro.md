@@ -16,7 +16,8 @@ Sub 24 MHz, V3 folosește *eșantionarea directă*, care trimite o rafală de co
 Doar `extension/rtlsdr.js` (plus eticheta „RTL test” și versiunea):
 - transferurile USB de control se reiau de până la 6 ori (înainte 3), cu pauze mai lungi;
 - intrarea și ieșirea din eșantionarea directă închid întâi repeater-ul I2C (ca în librtlsdr) și fac pauză de 5 ms între scrierile de registre;
-- dacă o comandă tot eșuează, tot pasul se reia de până la 4 ori după o pauză, cu resetarea stării endpoint-ului între încercări.
+- dacă o comandă tot eșuează, tot pasul se reia de până la 4 ori după o pauză, cu resetarea stării endpoint-ului între încercări;
+- **(0.8.4-rtl.2)** fluxul de date se oprește cât se trimit comenzile din modul direct (unele controllere USB refuză comenzile de control cât timp cele 8 cereri de date sunt în zbor), apoi repornește. Dacă tot eșuează, mesajul roșu se termină cu o parte `[diagnostic: …]` care spune dacă stick-ul mai răspunde.
 
 ## Încearcă-l
 

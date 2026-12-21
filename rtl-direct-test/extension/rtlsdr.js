@@ -295,7 +295,29 @@ export class RtlSdr {
         this.repeater = undefined;
       }
     }
+    // diagnostic: după eșecuri repetate, vedem dacă stick-ul mai răspunde deloc la o citire
+    let diag = '';
+    try { await this.demodRead(1, 0x19, 1); diag = 'citire demod OK'; } catch (e) { diag = 'citire demod: ' + e.name; }
+    try { await this.writeReg(BLOCK_USB, USB_EPA_CTL, 0x1002, 2); diag += ', USB OK'; } catch (e) { diag += ', USB: ' + e.name; }
+    err.message += ` [diagnostic: ${diag}; flux ${this._wasStreaming ? 'oprit pentru comandă' : 'inactiv'}]`;
     throw err;
+  }
+
+  // Oprește temporar transferurile de date (8 cereri de câte 64 KB în zbor) cât se trimit comenzile de control;
+  // pe unele controllere USB comenzile de control eșuează cât timp fluxul de date curge.
+  async _quiesce(fn) {
+    if (!this.running || !this._cb) return fn();
+    this.running = false;
+    this._wasStreaming = true;
+    await Promise.race([Promise.allSettled(this.pumps || []), sleep(1500)]);
+    try { await this.dev.clearHalt('in', 1); } catch (e) { /* ignore */ }
+    await sleep(10);
+    try { return await fn(); } finally {
+      this._wasStreaming = false;
+      this.running = true;
+      this.pumps = [];
+      for (let i = 0; i < 8; i++) this.pumps.push(this._pump(this._cb[0], this._cb[1]));
+    }
   }
 
   async _setDirect(on) {
@@ -328,11 +350,15 @@ export class RtlSdr {
   setFrequency(hz) {
     return this._serial(async () => {
       const direct = !this.tuner.isV4 && hz < 24e6;
-      if (direct !== this.direct) await this._setDirect(direct);
-      if (direct) {
-        this.step = T('acord: eșantionare directă');
-        await this._robust('DDC', () => this._setIfFreq(Math.round(hz / (1 + this.ppm / 1e6))));
-        return { locked: true };
+      if (direct || this.direct) {
+        await this._quiesce(async () => {
+          if (direct !== this.direct) await this._setDirect(direct);
+          if (direct) {
+            this.step = T('acord: eșantionare directă');
+            await this._robust('DDC', () => this._setIfFreq(Math.round(hz / (1 + this.ppm / 1e6))));
+          }
+        });
+        if (direct) return { locked: true };
       }
       this.step = T('acord: repeater I2C');
       await this.setI2cRepeater(true);
@@ -346,7 +372,8 @@ export class RtlSdr {
     return this._serial(async () => {
       this.step = T('setare câștig');
       this.gain = gain;
-      await this._applyGain();
+      if (this.direct) await this._quiesce(() => this._applyGain());
+      else await this._applyGain();
     });
   }
 
@@ -366,6 +393,7 @@ export class RtlSdr {
       await this.writeReg(BLOCK_USB, USB_EPA_CTL, 0x0000, 2);
     });
     this.step = T('flux de date');
+    this._cb = [onData, onError];
     this.running = true;
     this.pumps = [];
     for (let i = 0; i < 8; i++) this.pumps.push(this._pump(onData, onError));
@@ -391,6 +419,7 @@ export class RtlSdr {
   // blocat până la scoaterea din port.
   async close() {
     this.running = false;
+    this._cb = null;
     try { await this.writeReg(BLOCK_USB, USB_EPA_CTL, 0x1002, 2); } catch (e) { /* ignore */ }
     if (this.pumps) await Promise.race([Promise.allSettled(this.pumps), sleep(300)]);
     try { await this.dev.clearHalt('in', 1); } catch (e) { /* ignore */ }

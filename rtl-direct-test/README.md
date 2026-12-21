@@ -16,7 +16,8 @@ Below 24 MHz the V3 uses *direct sampling*, which sends a burst of USB commands 
 Only `extension/rtlsdr.js` (plus the "RTL test" label and version):
 - USB control transfers are retried up to 6 times (was 3), with longer pauses;
 - entering and leaving direct sampling closes the I2C repeater first (as librtlsdr does) and pauses 5 ms between register writes;
-- if a command still fails, the whole step is retried up to 4 more times after a pause, clearing the endpoint state in between.
+- if a command still fails, the whole step is retried up to 4 more times after a pause, clearing the endpoint state in between;
+- **(0.8.4-rtl.2)** the data stream is paused while the direct-sampling commands are sent (some USB controllers fail control transfers while the 8 bulk requests are in flight), then restarted. If it still fails, the red message ends with a `[diagnostic: …]` part saying whether the stick still answers.
 
 ## Try it
 

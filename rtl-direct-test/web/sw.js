@@ -1,5 +1,5 @@
 // Service worker: păstrează aplicația în cache ca să pornească și fără internet.
-const CACHE = 'sdr-rtltest-71d55bc675a4';
+const CACHE = 'sdr-rtltest-cdfc9e0b2758';
 const ASSETS = [
   './',
   './airspy.js',
