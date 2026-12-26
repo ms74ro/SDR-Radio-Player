@@ -2,9 +2,10 @@
 
 [Română](README.ro.md)
 
-Current version: **0.8.5** – see [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.8.6** – see [CHANGELOG.md](CHANGELOG.md).
 
 Stereo FM radio with RDS, **DAB+** digital radio and **LW / MW / SW** (AM), right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
+(**HackRF** support is experimental, see [HackRF](#hackrf-experimental))
 over WebUSB. All processing (FM demodulation, stereo and RDS decoding, spectrum) runs locally in the browser – there is
 nothing else to install.
 
@@ -47,6 +48,16 @@ The interface is available in English and Romanian (automatic from the browser l
   through the antenna connector (bias tee, 4.5 V), so only tick it when the SpyVerter is connected. FM and DAB+ are
   received without the SpyVerter in line.
 - With direct sampling (V3) the tuner is bypassed: the gain slider is inactive, only *Automatic AGC* (digital) applies.
+
+## HackRF (experimental)
+
+**Not tested on a real HackRF**: only with a simulated device. Reports are welcome, please include the status bar line.
+
+- Press **Connect HackRF**. The filter accepts any device from the HackRF vendor (`1d50`). If none shows up, the player asks
+  for the **USB ID** (VID:PID), which you can also type in the **HackRF USB ID (optional)** field.
+- The **Gain** slider sets the total (0–102 dB), split between VGA and LNA; the 14 dB RF amplifier is a separate checkbox. There is no AGC.
+- HackRF One officially tunes from 1 MHz, so LW and most of MW need a HackRF Pro.
+- On Windows it needs the **WinUSB** driver (Zadig → *HackRF* → WinUSB).
 
 ## Antennas
 
@@ -121,7 +132,7 @@ module must be blacklisted.
 
 - On the RTL-SDR the tuner is offset by 250 kHz so the DC spike does not land on the station.
 - If the Airspy spectrum appears mirrored (stations on the wrong side), tick **Invert spectrum**.
-- Files: `rtlsdr.js` / `airspy.js` (WebUSB drivers), `dsp-worker.js` (DSP), `audio-worklet.js` (audio output),
+- Files: `rtlsdr.js` / `airspy.js` / `hackrf.js` (WebUSB drivers), `dsp-worker.js` (DSP), `audio-worklet.js` (audio output),
   `dab-worker.js` (DAB+ receiver), `i18n.js` (translations), `player.*` (user interface).
 
 ## License
@@ -131,4 +142,5 @@ module must be blacklisted.
 Exception: the RTL-SDR driver (`sdr-radio-player/rtlsdr.js`) is derived from [librtlsdr](https://osmocom.org/projects/rtl-sdr)
 and the [RTL-SDR Blog](https://github.com/rtlsdrblog/rtl-sdr-blog) driver and is distributed under
 [GPL-2.0-or-later](LICENSES/GPL-2.0.txt). The Airspy command codes and gain tables come from
-[libairspy](https://github.com/airspy/airspyone_host) (BSD-3-Clause).
+[libairspy](https://github.com/airspy/airspyone_host) (BSD-3-Clause). The HackRF commands follow
+[libhackrf](https://github.com/greatscottgadgets/hackrf) (BSD-3-Clause).

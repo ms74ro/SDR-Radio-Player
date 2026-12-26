@@ -19,7 +19,18 @@
       <button id="btnCast" class="btn" title="Cum trimiți sunetul pe o boxă Google Nest sau pe Chromecast">🔊 Pe boxă</button>
       <button id="btnRtl" class="btn primary">Conectează RTL-SDR</button>
       <button id="btnAirspy" class="btn primary">Conectează Airspy</button>
+      <button id="btnHackrf" class="btn primary">Conectează HackRF</button>
       <button id="btnStop" class="btn" disabled>Oprește</button>
+      <div class="more">
+        <button id="btnMore" type="button" class="btn more-btn" aria-haspopup="true" aria-expanded="false" aria-controls="moreMenu" title="Afișează butoane">⋮</button>
+        <div id="moreMenu" class="more-menu" hidden>
+          <span class="more-title">Afișează butoane</span>
+          <label class="chk"><input type="checkbox" data-extra="cast" data-btn="btnCast" checked> Pe boxă</label>
+          <label class="chk"><input type="checkbox" data-dongle="rtl" data-btn="btnRtl" checked> RTL-SDR</label>
+          <label class="chk"><input type="checkbox" data-dongle="airspy" data-btn="btnAirspy" checked> Airspy</label>
+          <label class="chk"><input type="checkbox" data-dongle="hackrf" data-btn="btnHackrf" checked> HackRF</label>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -74,7 +85,11 @@
           <input id="gain" type="range" min="0" max="28" step="1" value="16">
           <span id="gainText" class="val">—</span>
         </label>
-        <label class="chk"><input id="gainAuto" type="checkbox"> AGC automat</label>
+        <label class="chk agc-row"><input id="gainAuto" type="checkbox"> AGC automat</label>
+        <label class="sel hfid-row" title="Opțional: ID-ul USB (VID:PID) al HackRF-ului, dacă modelul tău nu apare în lista de dispozitive">ID USB HackRF (opțional)
+          <input id="hackrfId" type="text" placeholder="1d50:6089" maxlength="9" spellcheck="false" autocomplete="off">
+        </label>
+        <label class="chk hackrf-only" title="Amplificatorul RF al HackRF (+14 dB), util doar la semnale foarte slabe"><input id="hackrfAmp" type="checkbox"> Amplificator RF (+14 dB)</label>
         <label class="chk fm-only"><input id="stereo" type="checkbox" checked> Stereo</label>
         <label class="sel dab-only">Canal DAB
           <select id="dabChannel"></select>
@@ -134,6 +149,7 @@
         </label>
       </div>
       <p id="antHint" class="ant-hint" data-no-i18n></p>
+      <p class="ant-hint hackrf-note">HackRF: suportul este experimental și nu a fost testat pe acest tip de dispozitiv.</p>
 
       <div class="theme">
         <div id="themeTip" class="theme-tip" data-no-i18n hidden></div>
@@ -175,7 +191,7 @@
   </main>
 
   <footer class="statusbar">
-    <span id="status" class="status">Conectează un RTL-SDR sau Airspy pentru a începe.</span>
+    <span id="status" class="status">Conectează un RTL-SDR, Airspy sau HackRF pentru a începe.</span>
     <span class="credit">v<span id="appVersion"></span> · © 2026 <a href="https://github.com/ms74ro/SDR-Radio-Player" target="_blank" rel="noopener">ms74ro</a></span>
   </footer>
 

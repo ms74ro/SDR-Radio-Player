@@ -1,8 +1,0 @@
-{
-  "appName": {
-    "message": "SDR Radio Player (test HackRF)"
-  },
-  "appDesc": {
-    "message": "Copie EXPERIMENTALĂ a SDR Radio Player cu suport HackRF (One, Pro, Jawbreaker, rad1o). FM cu RDS și DAB+ și LW/MW/SW (AM) cu RTL-SDR, Airspy sau HackRF prin WebUSB."
-  }
-}

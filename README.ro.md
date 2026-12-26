@@ -2,9 +2,9 @@
 
 [English](README.md)
 
-Versiunea curentă: **0.8.5** – vezi [CHANGELOG.md](CHANGELOG.md).
+Versiunea curentă: **0.8.6** – vezi [CHANGELOG.md](CHANGELOG.md).
 
-Radio FM stereo cu RDS, radio digital **DAB+** și **LW / MW / SW** (AM), direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini),
+Radio FM stereo cu RDS, radio digital **DAB+** și **LW / MW / SW** (AM), direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini) (suportul **HackRF** e experimental),
 prin WebUSB. Toată procesarea (demodulare FM, decodare stereo și RDS, spectru) rulează local, în browser – nu trebuie
 instalat nimic altceva.
 
@@ -47,6 +47,16 @@ Interfața este disponibilă în română și engleză (automat după limba brow
   SpyVerter-ul prin conectorul de antenă (bias-tee, 4,5 V), deci bifează doar când SpyVerter-ul e conectat. FM și DAB+
   se recepționează fără SpyVerter pe traseu.
 - În eșantionare directă (V3) tunerul e ocolit: sliderul de câștig e inactiv, contează doar *AGC automat* (digital).
+
+## HackRF (experimental)
+
+**Netestat pe un HackRF real**: doar cu un dispozitiv simulat. Spune-mi ce iese, împreună cu textul din bara de stare.
+
+- Apasă **Conectează HackRF**. Filtrul acceptă orice dispozitiv al producătorului HackRF (`1d50`). Dacă nu apare niciunul,
+  playerul cere **ID-ul USB** (VID:PID), pe care îl poți scrie și în câmpul **ID USB HackRF (opțional)**.
+- Cursorul **Câștig** setează totalul (0–102 dB), împărțit între VGA și LNA; amplificatorul RF de 14 dB e o bifă separată. Nu există AGC.
+- HackRF One acordează oficial de la 1 MHz, deci LW și cea mai mare parte din MW cer un HackRF Pro.
+- Pe Windows are nevoie de driverul **WinUSB** (Zadig → *HackRF* → WinUSB).
 
 ## Antene
 
@@ -121,7 +131,7 @@ Pe Linux s-ar putea să fie nevoie de o regulă udev care dă acces utilizatorul
 
 - La RTL-SDR, acordul e decalat cu 250 kHz ca vârful DC să nu cadă peste post.
 - Dacă la Airspy spectrul apare în oglindă (posturile sunt pe partea greșită), bifează **Inversează spectrul**.
-- Fișiere: `rtlsdr.js` / `airspy.js` (drivere WebUSB), `dsp-worker.js` (DSP), `audio-worklet.js` (redare audio),
+- Fișiere: `rtlsdr.js` / `airspy.js` / `hackrf.js` (drivere WebUSB), `dsp-worker.js` (DSP), `audio-worklet.js` (redare audio),
   `dab-worker.js` (receptor DAB+), `i18n.js` (traduceri), `player.*` (interfața).
 
 ## Licență
@@ -131,4 +141,5 @@ Pe Linux s-ar putea să fie nevoie de o regulă udev care dă acces utilizatorul
 Excepție: driverul RTL-SDR (`sdr-radio-player/rtlsdr.js`) este derivat din [librtlsdr](https://osmocom.org/projects/rtl-sdr)
 și din driverul [RTL-SDR Blog](https://github.com/rtlsdrblog/rtl-sdr-blog) și este distribuit sub
 [GPL-2.0-or-later](LICENSES/GPL-2.0.txt). Codurile comenzilor și tabelele de câștig Airspy provin din
-[libairspy](https://github.com/airspy/airspyone_host) (BSD-3-Clause).
+[libairspy](https://github.com/airspy/airspyone_host) (BSD-3-Clause). Comenzile HackRF urmează
+[libhackrf](https://github.com/greatscottgadgets/hackrf) (BSD-3-Clause).

@@ -342,6 +342,9 @@ class Rds {
 // ---------------- stare ----------------
 const U8LUT = new Float32Array(256);
 for (let i = 0; i < 256; i++) U8LUT[i] = (i - 127.5) / 128;
+// HackRF: octeți cu semn (int8), indexați după valoarea fără semn
+const S8LUT = new Float32Array(256);
+for (let i = 0; i < 256; i++) S8LUT[i] = (i < 128 ? i : i - 256) / 128;
 
 const settings = { stereo: true, deemph: 50, invert: false, amBw: 9000 };
 let P = null;
@@ -478,11 +481,12 @@ function processBlock(raw) {
   let I, Q, n;
 
   // ---- conversie în IQ complex la rata Fw ----
-  if (p.kind === 'rtl') {
+  if (p.kind === 'rtl' || p.kind === 'hackrf') {
     const u8 = new Uint8Array(raw);
     n = u8.length >> 1;
     I = buf('I', n); Q = buf('Q', n);
-    for (let i = 0, j = 0; i < n; i++, j += 2) { I[i] = U8LUT[u8[j]]; Q[i] = U8LUT[u8[j + 1]]; }
+    const lut = p.kind === 'hackrf' ? S8LUT : U8LUT, qs = p.kind === 'hackrf' && settings.invert ? -1 : 1;
+    for (let i = 0, j = 0; i < n; i++, j += 2) { I[i] = lut[u8[j]]; Q[i] = qs * lut[u8[j + 1]]; }
   } else {
     const u16 = new Uint16Array(raw, 0, raw.byteLength >> 1);
     const m = u16.length;

@@ -46,6 +46,8 @@ const EN = {
   'Oprit: playerul se deschide în fereastră proprie. Pornit: într-un tab. Se aplică la următorul click pe iconița extensiei.':
     'Off: the player opens in its own window. On: in a tab. Applies the next time you click the extension icon.',
   'Deschide în tab': 'Open in tab',
+  'Afișează butoane': 'Show buttons',
+  'Pe boxă': 'Cast to speaker',
   'Culoarea aplicației': 'App colour',
   'Galben pai': 'Straw yellow',
   'Gri nisip': 'Sand grey',
@@ -131,6 +133,22 @@ const EN = {
     'Local DAB+ test: press "{0}" to play the test recording (no device needed). "{1}" stops it.',
   'Se încarcă înregistrarea de test…': 'Loading the test recording…',
   'Înregistrare de test (11D, Bayern)': 'Test recording (11D, Bayern)',
+
+  'Conectează HackRF': 'Connect HackRF',
+  'HackRF: suportul este experimental și nu a fost testat pe acest tip de dispozitiv.': 'HackRF: support is experimental and has not been tested on this type of device.',
+  'Conectează un RTL-SDR, Airspy sau HackRF pentru a începe.': 'Connect an RTL-SDR, Airspy or HackRF to start.',
+  'ID USB HackRF (opțional)': 'HackRF USB ID (optional)',
+  'Opțional: ID-ul USB (VID:PID) al HackRF-ului, dacă modelul tău nu apare în lista de dispozitive': 'Optional: the USB ID (VID:PID) of your HackRF, if your model does not appear in the device list',
+  'Nu a fost ales niciun HackRF. Dacă ai un model care nu apare în listă (de ex. HackRF Pro), introdu ID-ul lui USB (VID:PID, ex. 1d50:6089). Îl găsești în Manager dispozitive → proprietățile HackRF-ului → Detalii → ID-uri hardware (USB\\VID_xxxx&PID_xxxx). Lasă gol ca să renunți; te voi întreba din nou la următoarea încercare, până introduci un ID (îl poți scrie și în câmpul „ID USB HackRF”).':
+    'No HackRF was chosen. If you have a model that is not in the list (e.g. HackRF Pro), enter its USB ID (VID:PID, e.g. 1d50:6089). You can find it in Device Manager → the HackRF properties → Details → Hardware Ids (USB\\VID_xxxx&PID_xxxx). Leave empty to skip; I will ask again on the next attempt until an ID is entered (you can also type it in the "HackRF USB ID" field).',
+  'ID USB salvat ({0}). Apasă din nou „{1}”.': 'USB ID saved ({0}). Press "{1}" again.',
+  'ID USB salvat ({0}).': 'USB ID saved ({0}).',
+  'ID USB personalizat șters.': 'Custom USB ID removed.',
+  'ID USB invalid. Format: patru cifre hex, două puncte, patru cifre hex (de ex. 1d50:6089).': 'Invalid USB ID. Format: four hex digits, a colon, four hex digits (e.g. 1d50:6089).',
+  'Amplificator RF (+14 dB)': 'RF amplifier (+14 dB)',
+  'Amplificatorul RF al HackRF (+14 dB), util doar la semnale foarte slabe': 'The HackRF RF amplifier (+14 dB), only useful for very weak signals',
+  'citire identificare dispozitiv': 'reading the device identification',
+  'Acesta nu este un HackRF (ID USB {0}). Folosește butonul potrivit.': 'This is not a HackRF (USB ID {0}). Use the matching button.',
 
   // ---- DAB+ ----
   'Canal DAB': 'DAB channel',

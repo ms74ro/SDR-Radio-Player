@@ -1,11 +1,10 @@
-# Publică pe GitHub Pages la fiecare push pe main: aplicația principală (sdr-radio-player-web) la rădăcină
-# și varianta EXPERIMENTALĂ cu HackRF (hackrf-test/web) la /hackrf-test/.
+# Publică pe GitHub Pages aplicația web (sdr-radio-player-web) la fiecare push pe main.
 name: Publicare GitHub Pages
 
 on:
   push:
     branches: [main]
-    paths: ['sdr-radio-player-web/**', 'hackrf-test/web/**', '.github/workflows/pages.yml']
+    paths: ['sdr-radio-player-web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -26,12 +25,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Asamblare site (aplicatia principala + varianta de test HackRF)
+      - name: Asamblare site
         run: |
           mkdir _site
           cp -r sdr-radio-player-web/. _site/
-          mkdir _site/hackrf-test
-          cp -r hackrf-test/web/. _site/hackrf-test/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

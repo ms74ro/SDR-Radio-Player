@@ -278,6 +278,9 @@ function resetAll() {
 // ---------------- intrare: conversie la IQ complex la 2,048 MS/s ----------------
 const U8LUT = new Float32Array(256);
 for (let i = 0; i < 256; i++) U8LUT[i] = (i - 127.5) / 128;
+// HackRF: octeți cu semn (int8), indexați după valoarea fără semn
+const S8LUT = new Float32Array(256);
+for (let i = 0; i < 256; i++) S8LUT[i] = (i < 128 ? i : i - 256) / 128;
 let inp = null;
 function lowpass(N, fc) {
   const h = new Float64Array(N), m = (N - 1) / 2;
@@ -349,11 +352,12 @@ function pushSample(i, q) {
 let specCount = 0;
 function onData(buf) {
   const before = sync.len;
-  if (cfg.kind === 'rtl') {
+  if (cfg.kind === 'rtl' || cfg.kind === 'hackrf') {
     const u8 = new Uint8Array(buf);
     const n = u8.length >> 1;
     ensureCap(sync.len + n);
-    for (let k = 0; k < n; k++) pushSample(U8LUT[u8[2 * k]], U8LUT[u8[2 * k + 1]]);
+    if (cfg.kind === 'hackrf') { const qs = cfg.invert ? -1 : 1; for (let k = 0; k < n; k++) pushSample(S8LUT[u8[2 * k]], qs * S8LUT[u8[2 * k + 1]]); }
+    else for (let k = 0; k < n; k++) pushSample(U8LUT[u8[2 * k]], U8LUT[u8[2 * k + 1]]);
   } else {
     airspyToIQ(new Uint16Array(buf, 0, buf.byteLength >> 1));
   }

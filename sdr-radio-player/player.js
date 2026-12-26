@@ -1,10 +1,11 @@
 // SDR Radio Player – Copyright (c) 2026 ms74ro – licență MIT (vezi LICENSE)
 import { RtlSdr, RTL_GAINS } from './rtlsdr.js';
 import { Airspy } from './airspy.js';
+import { HackRf, splitGain } from './hackrf.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.8.5';
+export const APP_VERSION = '0.8.6';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -16,8 +17,8 @@ const BANDS = {
   jp: [76e6, 95e6],
   oirt: [65.8e6, 74e6],
 };
-const OFFSET = { rtl: 250000, airspy: 0 }; // RTL: acord decalat ca să evităm vârful DC
-const AM_OFFSET = { rtl: 300000, airspy: 0 };
+const OFFSET = { rtl: 250000, hackrf: 250000, airspy: 0 }; // RTL: acord decalat ca să evităm vârful DC
+const AM_OFFSET = { rtl: 300000, hackrf: 300000, airspy: 0 };
 const FREQ_MIN = 24e6, FREQ_MAX = 1700e6;
 // benzile AM; def = frecvența la prima deschidere
 const AM_BANDS = {
@@ -60,9 +61,9 @@ const PTY_NAMES = ['', 'Știri', 'Actualități', 'Informații', 'Sport', 'Educa
 const cfg = {
   freq: 100.0e6, volume: 0.3, muted: false, stereo: true, deemph: 50, step: 100000,
   band: 'eu', ppm: 0, invert: false,
-  rtlAuto: false, rtlGainIdx: 16, airspyAuto: false, airspyGain: 12,
+  rtlAuto: false, rtlGainIdx: 16, airspyAuto: false, airspyGain: 12, hackrfGain: 18, hackrfAmp: false, hackrfUsbId: '', hackrfIdAsked: false,
   presets: [],
-  openInTab: false, win: null, lang: 'auto', accent: 'portocaliu',
+  openInTab: false, win: null, lang: 'auto', accent: 'portocaliu', hideDongles: [],
   mode: 'fm', dabChannel: '12C', dabSid: null, dabList: [],
   lastFreq: {}, amStep: { lw: 9000, mw: 9000, sw: 5000 }, amBw: 9000, spyverter: false,
 };
@@ -151,6 +152,33 @@ function initTheme() {
   applyAccent(cfg.accent);
 }
 
+// ---------------- butoanele de conectare de pe bara de sus (meniul ⋮) ----------------
+function initDongleMenu() {
+  const btn = $('btnMore'), menu = $('moreMenu'), all = [...menu.querySelectorAll('input[data-btn]')];
+  const boxes = all.filter((b) => b.dataset.dongle), key = (b) => b.dataset.dongle || b.dataset.extra;
+  const apply = () => {
+    for (const b of all) {
+      b.checked = !cfg.hideDongles.includes(key(b));
+      $(b.dataset.btn).hidden = !b.checked;
+    }
+    // ultimul buton rămas nu poate fi ascuns
+    const on = boxes.filter((b) => b.checked);
+    for (const b of boxes) b.disabled = on.length === 1 && b.checked;
+  };
+  const setOpen = (open) => { menu.hidden = !open; btn.setAttribute('aria-expanded', String(open)); };
+  btn.onclick = () => setOpen(menu.hidden);
+  for (const b of all) {
+    b.onchange = () => {
+      cfg.hideDongles = all.filter((x) => !x.checked).map(key);
+      saveCfg(); apply();
+    };
+  }
+  document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !e.target.closest('.more')) setOpen(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
+  if (boxes.every((b) => cfg.hideDongles.includes(key(b)))) cfg.hideDongles = [];
+  apply();
+}
+
 // ---------------- UI helpers ----------------
 function setStatus(msg, cls = '') {
   const s = $('status');
@@ -234,7 +262,13 @@ function updateRdsUI() {
 
 function updateGainUI() {
   const g = $('gain'), auto = $('gainAuto');
-  if (kind === 'airspy') {
+  if (kind === 'hackrf') {
+    const sp = splitGain(2 * cfg.hackrfGain);
+    g.max = 51; g.value = cfg.hackrfGain; auto.checked = false;
+    $('gainText').textContent = `${2 * cfg.hackrfGain} dB`;
+    $('gainText').title = `LNA ${sp.lna} dB · VGA ${sp.vga} dB${cfg.hackrfAmp ? ' · AMP 14 dB' : ''}`;
+    $('hackrfAmp').checked = cfg.hackrfAmp;
+  } else if (kind === 'airspy') {
     g.max = 21; g.value = cfg.airspyGain; auto.checked = cfg.airspyAuto;
     $('gainText').textContent = cfg.airspyAuto ? T('auto') : `${cfg.airspyGain}/21`;
   } else {
@@ -682,6 +716,7 @@ async function ensureAudio() {
 }
 
 function currentGain() {
+  if (kind === 'hackrf') return { ...splitGain(2 * cfg.hackrfGain), amp: cfg.hackrfAmp };
   if (kind === 'airspy') return cfg.airspyAuto ? null : cfg.airspyGain;
   return cfg.rtlAuto ? null : RTL_GAINS[cfg.rtlGainIdx];
 }
@@ -876,12 +911,25 @@ async function connectTestFile(url) {
   $('btnStop').disabled = false;
 }
 
+// ID-ul USB (VID:PID, hex) introdus manual pentru un HackRF care nu apare în listă (de ex. un model nou)
+const USB_ID_RE = /^\s*([0-9a-f]{4}):([0-9a-f]{4})\s*$/i;
+function hackrfFilters() {
+  const f = [...HackRf.filters];
+  const m = USB_ID_RE.exec(cfg.hackrfUsbId || '');
+  if (m) f.push({ vendorId: parseInt(m[1], 16), productId: parseInt(m[2], 16) });
+  return f;
+}
+
 async function connect(which) {
   if (TEST_FILE) { connectTestFile(TEST_FILE); return; }
+  // câmpul „ID USB HackRF” apare doar când lucrezi cu HackRF (și după o încercare nereușită de conectare)
+  document.body.classList.toggle('show-hfid', which === 'hackrf');
   if (!navigator.usb) { setStatus(T('WebUSB nu este disponibil în acest browser.'), 'err'); return; }
   await disconnect();
-  const Drv = which === 'rtl' ? RtlSdr : Airspy;
-  const match = (d) => Drv.filters.some((f) => f.vendorId === d.vendorId && f.productId === d.productId);
+  const Drv = which === 'rtl' ? RtlSdr : which === 'hackrf' ? HackRf : Airspy;
+  const filters = which === 'hackrf' ? hackrfFilters() : Drv.filters;
+  const match = (d) => filters.some((f) => f.vendorId === d.vendorId && (f.productId == null || f.productId === d.productId))
+    && !(Drv.exclude || []).includes(d.productId);
   let device;
   try {
     const known = (await navigator.usb.getDevices()).filter(match);
@@ -896,16 +944,27 @@ async function connect(which) {
       }
     }
     await ensureAudio();
-    device = known[0] || (await navigator.usb.requestDevice({ filters: Drv.filters }));
+    device = known[0] || (await navigator.usb.requestDevice({ filters }));
+    if ((Drv.exclude || []).includes(device.productId)) throw new Error(T('Acesta nu este un HackRF (ID USB {0}). Folosește butonul potrivit.', `${device.vendorId.toString(16)}:${device.productId.toString(16)}`));
   } catch (e) {
     setStatus(e.name === 'NotFoundError' ? T('Niciun dispozitiv selectat.') : explain(e), e.name === 'NotFoundError' ? '' : 'err');
+    // HackRF negăsit: la prima încercare cerem ID-ul USB (VID:PID), pentru modele pe care playerul nu le cunoaște încă
+    // (întrebarea revine la fiecare încercare eșuată, până când se introduce un ID)
+    if (which === 'hackrf' && e.name === 'NotFoundError' && !cfg.hackrfUsbId) {
+      const v = prompt(T('Nu a fost ales niciun HackRF. Dacă ai un model care nu apare în listă (de ex. HackRF Pro), introdu ID-ul lui USB (VID:PID, ex. 1d50:6089). Îl găsești în Manager dispozitive → proprietățile HackRF-ului → Detalii → ID-uri hardware (USB\\VID_xxxx&PID_xxxx). Lasă gol ca să renunți; te voi întreba din nou la următoarea încercare, până introduci un ID (îl poți scrie și în câmpul „ID USB HackRF”).'), '');
+      if (v && USB_ID_RE.test(v)) {
+        cfg.hackrfUsbId = v.trim().toLowerCase(); saveCfg();
+        $('hackrfId').value = cfg.hackrfUsbId;
+        setStatus(T('ID USB salvat ({0}). Apasă din nou „{1}”.', cfg.hackrfUsbId, $('btnHackrf').textContent), 'ok');
+      } else if (v) setStatus(T('ID USB invalid. Format: patru cifre hex, două puncte, patru cifre hex (de ex. 1d50:6089).'), 'err');
+    }
     return;
   }
 
   try {
     setStatus(T('Se inițializează dispozitivul…'));
     kind = which;
-    document.body.classList.remove('kind-rtl', 'kind-airspy');
+    document.body.classList.remove('kind-rtl', 'kind-airspy', 'kind-hackrf');
     document.body.classList.add('kind-' + which);
     updateHfUI();
     if (isAm() && !amAllowed()) switchMode('fm');
@@ -931,6 +990,7 @@ async function connect(which) {
     $('btnStop').disabled = false;
     $('btnRtl').classList.toggle('active', kind === 'rtl');
     $('btnAirspy').classList.toggle('active', kind === 'airspy');
+    $('btnHackrf').classList.toggle('active', kind === 'hackrf');
     updateGainUI();
   } catch (e) {
     console.error(e);
@@ -956,6 +1016,7 @@ async function disconnect(resetStatus = true) {
   $('btnStop').disabled = true;
   $('btnRtl').classList.remove('active');
   $('btnAirspy').classList.remove('active');
+  $('btnHackrf').classList.remove('active');
   $('devInfo').textContent = T('Nicio sursă conectată');
   $('stereoBadge').classList.remove('on');
   $('meterBar').style.width = '0';
@@ -967,6 +1028,7 @@ async function disconnect(resetStatus = true) {
 function bindUI() {
   $('btnRtl').onclick = () => connect('rtl');
   $('btnAirspy').onclick = () => connect('airspy');
+  $('btnHackrf').onclick = () => connect('hackrf');
   $('btnStop').onclick = () => disconnect();
   $('btnCast').onclick = showCastHelp;
   $('castClose').onclick = () => $('castDlg').close();
@@ -1012,8 +1074,20 @@ function bindUI() {
   applyVolume();
 
   $('gain').oninput = (e) => {
-    if (kind === 'airspy') cfg.airspyGain = +e.target.value; else cfg.rtlGainIdx = +e.target.value;
+    if (kind === 'hackrf') cfg.hackrfGain = +e.target.value;
+    else if (kind === 'airspy') cfg.airspyGain = +e.target.value; else cfg.rtlGainIdx = +e.target.value;
     updateGainUI(); saveCfg();
+    if (radio) radio.setGain(currentGain()).catch((err) => setStatus(explain(err), 'err'));
+  };
+  $('hackrfId').value = cfg.hackrfUsbId || '';
+  $('hackrfId').onchange = (e) => {
+    const v = e.target.value.trim();
+    if (v && !USB_ID_RE.test(v)) { setStatus(T('ID USB invalid. Format: patru cifre hex, două puncte, patru cifre hex (de ex. 1d50:6089).'), 'err'); return; }
+    cfg.hackrfUsbId = v.toLowerCase(); saveCfg();
+    setStatus(v ? T('ID USB salvat ({0}).', cfg.hackrfUsbId) : T('ID USB personalizat șters.'), 'ok');
+  };
+  $('hackrfAmp').onchange = (e) => {
+    cfg.hackrfAmp = e.target.checked; updateGainUI(); saveCfg();
     if (radio) radio.setGain(currentGain()).catch((err) => setStatus(explain(err), 'err'));
   };
   $('gainAuto').onchange = (e) => {
@@ -1055,6 +1129,7 @@ function bindUI() {
   };
 
   initTheme();
+  initDongleMenu();
 
   $('lang').value = cfg.lang;
   $('lang').onchange = (e) => {
@@ -1272,8 +1347,10 @@ function startDemo() {
     setStatus(T('Test DAB+ local: apasă „{0}” ca să redai înregistrarea de test (fără dispozitiv). „{1}” o oprește.', $('btnRtl').textContent, $('btnStop').textContent), 'ok');
   }
   const auth = new URLSearchParams(location.search).get('authorize');
-  if (auth === 'rtl' || auth === 'airspy') {
-    const btn = $(auth === 'rtl' ? 'btnRtl' : 'btnAirspy');
+  if (auth === 'rtl' || auth === 'airspy' || auth === 'hackrf') {
+    document.body.classList.toggle('show-hfid', auth === 'hackrf');
+    const btn = $({ rtl: 'btnRtl', airspy: 'btnAirspy', hackrf: 'btnHackrf' }[auth]);
+    btn.hidden = false;
     btn.classList.add('pulse');
     btn.addEventListener('click', () => btn.classList.remove('pulse'), { once: true });
     setStatus(T('Apasă „{0}” și alege dispozitivul din lista afișată de Chrome. Permisiunea se dă o singură dată; după aceea playerul merge și în fereastra proprie.', btn.textContent), 'ok');

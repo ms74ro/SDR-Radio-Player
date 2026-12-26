@@ -3,6 +3,11 @@
 All notable changes to SDR Radio Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-radio-player/player.js` and in `sdr-radio-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.8.6
+
+- **HackRF** (One, Pro, Jawbreaker, rad1o), experimental and not tested on a real device: Connect HackRF button, LNA/VGA/RF amplifier gain, optional USB ID. The separate `hackrf-test/` copy is removed.
+- New ⋮ button after Stop ("Show buttons"): choose which buttons appear on the top bar: Cast to speaker, RTL-SDR, Airspy. All are on by default; at least one dongle button stays visible.
+
 ## 0.8.5
 
 - App colour: choose one of 9 colours from the drawer under the ^ arrow at the bottom of the left column. Orange (the previous look) stays the default.
