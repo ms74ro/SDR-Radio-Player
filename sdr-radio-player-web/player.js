@@ -4,7 +4,7 @@ import { Airspy } from './airspy.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.8.4';
+export const APP_VERSION = '0.8.5';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -62,7 +62,7 @@ const cfg = {
   band: 'eu', ppm: 0, invert: false,
   rtlAuto: false, rtlGainIdx: 16, airspyAuto: false, airspyGain: 12,
   presets: [],
-  openInTab: false, win: null, lang: 'auto',
+  openInTab: false, win: null, lang: 'auto', accent: 'portocaliu',
   mode: 'fm', dabChannel: '12C', dabSid: null, dabList: [],
   lastFreq: {}, amStep: { lw: 9000, mw: 9000, sw: 5000 }, amBw: 9000, spyverter: false,
 };
@@ -93,6 +93,62 @@ function saveCfg() {
   saveTimer = setTimeout(() => {
     try { chrome.storage.local.set({ cfg }); } catch (e) { localStorage.setItem('cfg', JSON.stringify(cfg)); }
   }, 300);
+}
+
+// ---------------- culoarea aplicației ----------------
+// Aceeași paletă ca în Evidența Apometre. „Orange” (portocaliu) păstrează exact culorile din player.css;
+// pentru celelalte, nuanțele se deduc din codul hex, pentru tema întunecată.
+let accentHex = '#ffb43a';
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const rgbHex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, '0')).join('');
+const mixRgb = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const lum = (c) => c.map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; })
+  .reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0);
+function accentShades(hex) {
+  if (hex.toLowerCase() === '#ffb43a') return { accent: '#ffb43a', soft: '#3a301a', line: '#6e5626', ink: '#1a1200', strong: '#ffd18a' };
+  const c = hexRgb(hex), panel = [35, 42, 53], white = [255, 255, 255];
+  let a = c;
+  for (let t = 0.02; (lum(a) + .05) / (lum(panel) + .05) < 4.5 && t <= 1; t += 0.02) a = mixRgb(c, white, t);
+  return {
+    accent: rgbHex(a), soft: rgbHex(mixRgb(c, panel, .78)), line: rgbHex(mixRgb(c, panel, .55)),
+    ink: rgbHex(mixRgb(c, [0, 0, 0], .88)), strong: rgbHex(mixRgb(a, white, .25)),
+  };
+}
+function applyAccent(key) {
+  const dots = [...document.querySelectorAll('.dot-btn')];
+  const sel = dots.find((b) => b.dataset.accent === key) || dots.find((b) => b.dataset.accent === 'portocaliu');
+  for (const b of dots) b.setAttribute('aria-checked', String(b === sel));
+  const s = accentShades(sel.dataset.hex), st = document.documentElement.style;
+  accentHex = s.accent;
+  for (const [name, v] of [['--accent', s.accent], ['--accent-soft', s.soft], ['--accent-line', s.line], ['--accent-ink', s.ink]]) st.setProperty(name, v);
+}
+function initTheme() {
+  const box = document.querySelector('.theme'), drawer = $('themeDrawer'), toggle = $('themeToggle'), tip = $('themeTip');
+  const setOpen = (open) => {
+    box.classList.toggle('open', open);
+    drawer.inert = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+    tip.hidden = true;
+    if (open) setTimeout(() => toggle.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 300);
+  };
+  toggle.onclick = () => setOpen(!box.classList.contains('open'));
+  for (const b of document.querySelectorAll('.dot-btn')) {
+    const s = accentShades(b.dataset.hex);
+    b.style.setProperty('--dot', b.dataset.hex);
+    b.style.setProperty('--dot-soft', s.soft);
+    b.style.setProperty('--dot-strong', s.strong);
+    // numele culorii, deasupra bulinei, cu fundalul și fontul culorii respective
+    b.onpointerenter = b.onfocus = () => {
+      tip.textContent = b.getAttribute('aria-label');
+      tip.style.background = s.soft; tip.style.color = s.strong; tip.hidden = false;
+      const r = b.getBoundingClientRect(), o = box.getBoundingClientRect(), half = tip.offsetWidth / 2;
+      tip.style.left = Math.max(half, Math.min(o.width - half, r.left - o.left + r.width / 2)) + 'px';
+      tip.style.top = (r.top - o.top - 4) + 'px';
+    };
+    b.onpointerleave = b.onblur = () => { tip.hidden = true; };
+    b.onclick = () => { cfg.accent = b.dataset.accent; saveCfg(); applyAccent(cfg.accent); };
+  }
+  applyAccent(cfg.accent);
 }
 
 // ---------------- UI helpers ----------------
@@ -542,9 +598,9 @@ function drawSpectrum(spec) {
   // postul acordat
   const mf = isDab() ? DAB_FREQ[cfg.dabChannel] * 1e6 : cfg.freq;
   const xs = ((mf - f0) / span) * W, bw = ((isDab() ? 768000 : isAm() ? cfg.amBw / 2 : 100000) / span) * W;
-  g.fillStyle = '#ffb43a22';
+  g.fillStyle = accentHex + '22';
   g.fillRect(xs - bw, 0, 2 * bw, H);
-  g.strokeStyle = '#ffb43a'; g.beginPath(); g.moveTo(Math.round(xs) + 0.5, 0); g.lineTo(Math.round(xs) + 0.5, H); g.stroke();
+  g.strokeStyle = accentHex; g.beginPath(); g.moveTo(Math.round(xs) + 0.5, 0); g.lineTo(Math.round(xs) + 0.5, H); g.stroke();
 
   // curba
   const grad = g.createLinearGradient(0, 0, 0, H);
@@ -997,6 +1053,8 @@ function bindUI() {
     e.target.value = cfg.ppm; saveCfg();
     if (radio && kind === 'rtl') { await radio.setPpm(cfg.ppm); tuneHardware(true); }
   };
+
+  initTheme();
 
   $('lang').value = cfg.lang;
   $('lang').onchange = (e) => {

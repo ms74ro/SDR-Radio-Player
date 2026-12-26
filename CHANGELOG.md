@@ -3,6 +3,10 @@
 All notable changes to SDR Radio Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-radio-player/player.js` and in `sdr-radio-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.8.5
+
+- App colour: choose one of 9 colours from the drawer under the ^ arrow at the bottom of the left column. Orange (the previous look) stays the default.
+
 ## 0.8.4
 - In small windows the mode buttons (FM, DAB+, SW, MW, LW) no longer disappear; the left column scrolls instead.
 
