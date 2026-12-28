@@ -5,7 +5,7 @@ import { HackRf, splitGain } from './hackrf.js';
 import { T, setLang, resolveLang, translateDom } from './i18n.js';
 
 // La schimbarea versiunii: actualizează APP_VERSION, "version" din manifest.json ȘI CHANGELOG.md.
-export const APP_VERSION = '0.8.6';
+export const APP_VERSION = '0.8.7';
 
 const $ = (id) => document.getElementById(id);
 const IS_EXT = !!(globalThis.chrome && chrome.runtime && chrome.runtime.id);
@@ -152,15 +152,27 @@ function initTheme() {
   applyAccent(cfg.accent);
 }
 
-// ---------------- butoanele de conectare de pe bara de sus (meniul ⋮) ----------------
+// ---------------- butoanele Pornește / Oprește de pe bara de sus ----------------
+const CONN_BTNS = { rtl: ['btnRtl', 'RTL-SDR'], airspy: ['btnAirspy', 'Airspy'], hackrf: ['btnHackrf', 'HackRF'] };
+// același buton pornește și oprește dispozitivul; butonul celui pornit rămâne vizibil chiar dacă e debifat în meniul ⋮
+function updateConnUI() {
+  for (const [k, [id, name]] of Object.entries(CONN_BTNS)) {
+    const b = $(id), on = b.classList.contains('active');
+    b.textContent = T(on ? 'Oprește {0}' : 'Pornește {0}', name);
+    b.hidden = !on && cfg.hideDongles.includes(k);
+  }
+}
+
+// ---------------- meniul ⋮: ce butoane apar ----------------
 function initDongleMenu() {
   const btn = $('btnMore'), menu = $('moreMenu'), all = [...menu.querySelectorAll('input[data-btn]')];
   const boxes = all.filter((b) => b.dataset.dongle), key = (b) => b.dataset.dongle || b.dataset.extra;
   const apply = () => {
     for (const b of all) {
       b.checked = !cfg.hideDongles.includes(key(b));
-      $(b.dataset.btn).hidden = !b.checked;
+      if (!b.dataset.dongle) $(b.dataset.btn).hidden = !b.checked;
     }
+    updateConnUI();
     // ultimul buton rămas nu poate fi ascuns
     const on = boxes.filter((b) => b.checked);
     for (const b of boxes) b.disabled = on.length === 1 && b.checked;
@@ -908,7 +920,8 @@ async function connectTestFile(url) {
   const r = radio;
   await radio.startStream((buf) => { if (worker && radio === r) worker.postMessage({ type: 'data', buf }, [buf]); });
   $('devInfo').textContent = radio.info;
-  $('btnStop').disabled = false;
+  $('btnRtl').classList.add('active');
+  updateConnUI();
 }
 
 // ID-ul USB (VID:PID, hex) introdus manual pentru un HackRF care nu apare în listă (de ex. un model nou)
@@ -987,10 +1000,10 @@ async function connect(which) {
     );
     $('devInfo').textContent = radio.info;
     if (radio.warning) setTimeout(() => setStatus(T('Atenție: {0}', radio.warning), 'err'), 1500);
-    $('btnStop').disabled = false;
     $('btnRtl').classList.toggle('active', kind === 'rtl');
     $('btnAirspy').classList.toggle('active', kind === 'airspy');
     $('btnHackrf').classList.toggle('active', kind === 'hackrf');
+    updateConnUI();
     updateGainUI();
   } catch (e) {
     console.error(e);
@@ -1013,10 +1026,10 @@ async function disconnect(resetStatus = true) {
   hwFreq = null; lastSpec = null; rds = null; dab = null;
   updateGainUI();
   updateRdsUI();
-  $('btnStop').disabled = true;
   $('btnRtl').classList.remove('active');
   $('btnAirspy').classList.remove('active');
   $('btnHackrf').classList.remove('active');
+  updateConnUI();
   $('devInfo').textContent = T('Nicio sursă conectată');
   $('stereoBadge').classList.remove('on');
   $('meterBar').style.width = '0';
@@ -1026,10 +1039,9 @@ async function disconnect(resetStatus = true) {
 
 // ---------------- evenimente ----------------
 function bindUI() {
-  $('btnRtl').onclick = () => connect('rtl');
-  $('btnAirspy').onclick = () => connect('airspy');
-  $('btnHackrf').onclick = () => connect('hackrf');
-  $('btnStop').onclick = () => disconnect();
+  for (const [k, [id]] of Object.entries(CONN_BTNS)) {
+    $(id).onclick = () => ($(id).classList.contains('active') ? disconnect() : connect(k));
+  }
   $('btnCast').onclick = showCastHelp;
   $('castClose').onclick = () => $('castDlg').close();
 
@@ -1217,6 +1229,7 @@ function applyLanguage() {
   updateGainUI();
   applyVolume();
   updateRdsUI();
+  updateConnUI();
   if (!radio) $('devInfo').textContent = T('Nicio sursă conectată');
 }
 
@@ -1249,8 +1262,8 @@ function startDemo() {
   document.body.classList.add('kind-rtl');
   const info = 'RTL-SDR Blog V4 · R828D';
   $('devInfo').textContent = info;
-  $('btnStop').disabled = false;
   $('btnRtl').classList.add('active');
+  updateConnUI();
   const dabMode = isDab();
   const rate = 2048000, N = 2048, center = dabMode ? DAB_FREQ[cfg.dabChannel] * 1e6 : cfg.freq + OFFSET.rtl;
   tuneSeq = 1;
@@ -1344,7 +1357,7 @@ function startDemo() {
   if (TEST_FILE) {
     $('btnRtl').classList.add('pulse');
     $('btnRtl').addEventListener('click', () => $('btnRtl').classList.remove('pulse'), { once: true });
-    setStatus(T('Test DAB+ local: apasă „{0}” ca să redai înregistrarea de test (fără dispozitiv). „{1}” o oprește.', $('btnRtl').textContent, $('btnStop').textContent), 'ok');
+    setStatus(T('Test DAB+ local: apasă „{0}” ca să redai înregistrarea de test (fără dispozitiv). Același buton o oprește.', $('btnRtl').textContent), 'ok');
   }
   const auth = new URLSearchParams(location.search).get('authorize');
   if (auth === 'rtl' || auth === 'airspy' || auth === 'hackrf') {

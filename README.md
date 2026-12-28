@@ -2,7 +2,7 @@
 
 [Română](README.ro.md)
 
-Current version: **0.8.6** – see [CHANGELOG.md](CHANGELOG.md).
+Current version: **0.8.7** – see [CHANGELOG.md](CHANGELOG.md).
 
 Stereo FM radio with RDS, **DAB+** digital radio and **LW / MW / SW** (AM), right in Chrome, using an **RTL-SDR** (V3 / V4, R820T/R820T2/R828D tuners) or an **Airspy** (R2 / Mini)
 (**HackRF** support is experimental, see [HackRF](#hackrf-experimental))
@@ -53,7 +53,7 @@ The interface is available in English and Romanian (automatic from the browser l
 
 **Not tested on a real HackRF**: only with a simulated device. Reports are welcome, please include the status bar line.
 
-- Press **Connect HackRF**. The filter accepts any device from the HackRF vendor (`1d50`). If none shows up, the player asks
+- Press **Start HackRF**. The filter accepts any device from the HackRF vendor (`1d50`). If none shows up, the player asks
   for the **USB ID** (VID:PID), which you can also type in the **HackRF USB ID (optional)** field.
 - The **Gain** slider sets the total (0–102 dB), split between VGA and LNA; the 14 dB RF amplifier is a separate checkbox. There is no AGC.
 - HackRF One officially tunes from 1 MHz, so LW and most of MW need a HackRF Pro.
@@ -104,8 +104,8 @@ then `git push` (GitHub Pages) and/or upload the contents of `sdr-radio-player-w
 ## Local DAB+ test (no device, no DAB+ coverage needed)
 
 Double-click **`test-dab.cmd`**. It starts a small local web server (Python required) and opens the player in DAB+ mode
-with a real DAB+ recording (ensemble "Bayern", channel 11D, 26 s, looped). Press **Connect RTL-SDR** to play it and
-**Stop** to stop it; press Enter in the script window to shut the server down. The first run downloads the recording
+with a real DAB+ recording (ensemble "Bayern", channel 11D, 26 s, looped). Press **Start RTL-SDR** to play it and
+the same button (**Stop RTL-SDR**) to stop it; press Enter in the script window to shut the server down. The first run downloads the recording
 (about 89 MB) from the [DAB-Radio](https://github.com/williamyang98/DAB-Radio/releases/tag/raw-iq-data) project into
 `test-dab/` (not tracked by git).
 

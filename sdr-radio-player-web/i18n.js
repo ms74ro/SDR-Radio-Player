@@ -6,9 +6,8 @@
 
 const EN = {
   // ---- player.html ----
-  'Conectează RTL-SDR': 'Connect RTL-SDR',
-  'Conectează Airspy': 'Connect Airspy',
-  'Oprește': 'Stop',
+  'Pornește {0}': 'Start {0}',
+  'Oprește {0}': 'Stop {0}',
   '🔊 Pe boxă': '🔊 Cast to speaker',
   'Cum trimiți sunetul pe o boxă Google Nest sau pe Chromecast': 'How to send the sound to a Google Nest speaker or a Chromecast',
   'Sunet pe boxa Google Nest / Chromecast': 'Sound on a Google Nest speaker / Chromecast',
@@ -129,12 +128,11 @@ const EN = {
   'Apasă „{0}” și alege dispozitivul din lista afișată de Chrome. Permisiunea se dă o singură dată; după aceea playerul merge și în fereastra proprie.':
     'Press "{0}" and choose the device from the list Chrome shows. The permission is given only once; after that the player also works in its own window.',
 
-  'Test DAB+ local: apasă „{0}” ca să redai înregistrarea de test (fără dispozitiv). „{1}” o oprește.':
-    'Local DAB+ test: press "{0}" to play the test recording (no device needed). "{1}" stops it.',
+  'Test DAB+ local: apasă „{0}” ca să redai înregistrarea de test (fără dispozitiv). Același buton o oprește.':
+    'Local DAB+ test: press "{0}" to play the test recording (no device needed). The same button stops it.',
   'Se încarcă înregistrarea de test…': 'Loading the test recording…',
   'Înregistrare de test (11D, Bayern)': 'Test recording (11D, Bayern)',
 
-  'Conectează HackRF': 'Connect HackRF',
   'HackRF: suportul este experimental și nu a fost testat pe acest tip de dispozitiv.': 'HackRF: support is experimental and has not been tested on this type of device.',
   'Conectează un RTL-SDR, Airspy sau HackRF pentru a începe.': 'Connect an RTL-SDR, Airspy or HackRF to start.',
   'ID USB HackRF (opțional)': 'HackRF USB ID (optional)',

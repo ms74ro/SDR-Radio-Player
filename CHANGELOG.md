@@ -3,6 +3,10 @@
 All notable changes to SDR Radio Player are listed here, newest first.
 The version lives in `APP_VERSION` in `sdr-radio-player/player.js` and in `sdr-radio-player/manifest.json` (`build-web.ps1` checks that they match).
 
+## 0.8.7
+
+- Each device button now starts and stops its device (Start / Stop); the separate Stop button is gone.
+
 ## 0.8.6
 
 - **HackRF** (One, Pro, Jawbreaker, rad1o), experimental and not tested on a real device: Connect HackRF button, LNA/VGA/RF amplifier gain, optional USB ID. The separate `hackrf-test/` copy is removed.

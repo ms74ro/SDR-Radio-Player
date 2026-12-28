@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-Versiunea curentă: **0.8.6** – vezi [CHANGELOG.md](CHANGELOG.md).
+Versiunea curentă: **0.8.7** – vezi [CHANGELOG.md](CHANGELOG.md).
 
 Radio FM stereo cu RDS, radio digital **DAB+** și **LW / MW / SW** (AM), direct în Chrome, cu **RTL-SDR** (V3 / V4, tunere R820T/R820T2/R828D) sau **Airspy** (R2 / Mini) (suportul **HackRF** e experimental),
 prin WebUSB. Toată procesarea (demodulare FM, decodare stereo și RDS, spectru) rulează local, în browser – nu trebuie
@@ -52,7 +52,7 @@ Interfața este disponibilă în română și engleză (automat după limba brow
 
 **Netestat pe un HackRF real**: doar cu un dispozitiv simulat. Spune-mi ce iese, împreună cu textul din bara de stare.
 
-- Apasă **Conectează HackRF**. Filtrul acceptă orice dispozitiv al producătorului HackRF (`1d50`). Dacă nu apare niciunul,
+- Apasă **Pornește HackRF**. Filtrul acceptă orice dispozitiv al producătorului HackRF (`1d50`). Dacă nu apare niciunul,
   playerul cere **ID-ul USB** (VID:PID), pe care îl poți scrie și în câmpul **ID USB HackRF (opțional)**.
 - Cursorul **Câștig** setează totalul (0–102 dB), împărțit între VGA și LNA; amplificatorul RF de 14 dB e o bifă separată. Nu există AGC.
 - HackRF One acordează oficial de la 1 MHz, deci LW și cea mai mare parte din MW cer un HackRF Pro.
@@ -103,8 +103,8 @@ apoi `git push` (GitHub Pages) și/sau se urcă din nou conținutul `sdr-radio-p
 ## Test DAB+ local (fără dispozitiv și fără semnal DAB+ în zonă)
 
 Dublu-click pe **`test-dab.cmd`**. Pornește un mic server web local (necesită Python) și deschide playerul în modul DAB+
-cu o înregistrare DAB+ reală (ansamblul „Bayern”, canalul 11D, 26 s, în buclă). Apasă **Conectează RTL-SDR** ca s-o
-redai și **Oprește** ca s-o oprești; Enter în fereastra scriptului oprește serverul. La prima rulare înregistrarea
+cu o înregistrare DAB+ reală (ansamblul „Bayern”, canalul 11D, 26 s, în buclă). Apasă **Pornește RTL-SDR** ca s-o
+redai și același buton (**Oprește RTL-SDR**) ca s-o oprești; Enter în fereastra scriptului oprește serverul. La prima rulare înregistrarea
 (circa 89 MB) se descarcă din proiectul [DAB-Radio](https://github.com/williamyang98/DAB-Radio/releases/tag/raw-iq-data)
 în `test-dab/` (neinclus în git).
 
